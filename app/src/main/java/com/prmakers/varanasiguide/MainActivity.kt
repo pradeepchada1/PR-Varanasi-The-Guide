@@ -359,7 +359,7 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         listOf("Place correction", "Local visitor tip", "Accessibility update", "Historical reference").forEach { option ->
-                            DropdownMenuItem(text = { Text(option) }, onClick = { type = option; expanded = false })
+                            DropdownMenuItem(text = { Text(option) }, onClick = { setType(option); expanded = false })
                         }
                     }
                 }
