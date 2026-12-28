@@ -1,26 +1,28 @@
 package com.prmakers.varanasiguide
 
+import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Landscape
-import androidx.compose.material.icons.filled.Map
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -28,6 +30,11 @@ private val Saffron = Color(0xFFB85C24)
 private val Ink = Color(0xFF27243A)
 private val Canvas = Color(0xFFFFFAF4)
 private val Lavender = Color(0xFFF0ECFA)
+private val Muted = Color(0xFF716C7D)
+
+private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MAP("Explore"), JOURNEY("Journey"), MORE("More") }
+private val categories = listOf("All", "Temples", "Ghats", "Heritage", "Visitor help")
+private val languages = listOf("English", "हिन्दी", "తెలుగు", "தமிழ்", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ગુજરાતી", "বাংলা", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,93 +43,290 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun VaranasiGuideApp() {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("varanasi_guide_local", Context.MODE_PRIVATE) }
+    var tab by remember { mutableStateOf(Tab.HOME) }
+    var page by remember { mutableStateOf("Home") }
+    var query by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf(prefs.getString("language", "English") ?: "English") }
+    var category by remember { mutableStateOf("All") }
+    var draftTitle by remember { mutableStateOf("") }
+    var draftDetails by remember { mutableStateOf("") }
+    var draftType by remember { mutableStateOf("Place correction") }
+    var notice by remember { mutableStateOf<String?>(null) }
+    val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_places", emptySet()) ?: emptySet()) } }
+    val itinerary = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("itinerary", emptySet()) ?: emptySet()) } }
+    val drafts = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("community_drafts", emptySet()) ?: emptySet()) } }
+
+    fun persist(key: String, values: List<String>) { prefs.edit().putStringSet(key, values.toSet()).apply() }
+    fun open(destination: String) {
+        page = destination
+        tab = when (destination) {
+            "Temples" -> Tab.TEMPLES
+            "Explore Map" -> Tab.MAP
+            "My Journey" -> Tab.JOURNEY
+            "Community & More", "Community Contribution", "Visitor Essentials", "Ghats & Riverfront", "History & Heritage", "About & Data" -> Tab.MORE
+            else -> tab
+        }
+    }
+
     MaterialTheme(colorScheme = lightColorScheme(primary = Saffron, onPrimary = Color.White, background = Canvas, surface = Color.White, onSurface = Ink, secondary = Color(0xFF75669A))) {
-        Scaffold(containerColor = Canvas, bottomBar = {
-            NavigationBar(containerColor = Color.White) {
-                val items = listOf("Home", "Temples", "Map", "Journey", "Community")
-                val icons = listOf(Icons.Default.Home, Icons.Default.Landscape, Icons.Default.Map, Icons.Default.Explore, Icons.Default.People)
-                items.forEachIndexed { index, label ->
-                    NavigationBarItem(selected = selectedTab == index, onClick = { selectedTab = index }, icon = { Icon(icons[index], contentDescription = label) }, label = { Text(label, fontSize = 10.sp) })
+        Scaffold(
+            containerColor = Canvas,
+            topBar = {
+                TopAppBar(
+                    title = { Column { Text("Varanasi - The Guide", fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("A free guide to Kashi", fontSize = 11.sp, color = Muted) } },
+                    actions = {
+                        var expanded by remember { mutableStateOf(false) }
+                        TextButton(onClick = { expanded = true }) { Text(language, color = Saffron, fontSize = 12.sp) }
+                        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                            languages.forEach { option ->
+                                DropdownMenuItem(text = { Text(option) }, onClick = {
+                                    language = option
+                                    prefs.edit().putString("language", option).apply()
+                                    expanded = false
+                                    notice = "Language preference saved. Translated content packs are not included yet."
+                                })
+                            }
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Canvas)
+                )
+            },
+            bottomBar = {
+                NavigationBar(containerColor = Color.White) {
+                    Tab.values().forEach { item ->
+                        val icon = when (item) {
+                            Tab.HOME -> Icons.Default.Home
+                            Tab.TEMPLES -> Icons.Default.TempleHindu
+                            Tab.MAP -> Icons.Default.Map
+                            Tab.JOURNEY -> Icons.Default.Explore
+                            Tab.MORE -> Icons.Default.MoreHoriz
+                        }
+                        NavigationBarItem(selected = tab == item, onClick = { tab = item; page = item.label },
+                            icon = { Icon(icon, contentDescription = item.label) }, label = { Text(item.label, fontSize = 10.sp) })
+                    }
                 }
             }
-        }) { padding ->
-            when (selectedTab) {
-                0 -> HomeScreen(Modifier.padding(padding))
-                1 -> PlaceholderScreen("Temple Explorer", "Discover famous, historic and lesser-known temples across Varanasi.", Modifier.padding(padding))
-                2 -> PlaceholderScreen("Explore Map", "Your downloadable Varanasi map will live here. Map data will be stored on this device.", Modifier.padding(padding))
-                3 -> PlaceholderScreen("My Journey", "Build a darshan plan, save places and track the places you visit.", Modifier.padding(padding))
-                else -> PlaceholderScreen("Kashi Community", "Share useful local knowledge. Contributions will be reviewed before publication.", Modifier.padding(padding))
+        ) { padding ->
+            when (tab) {
+                Tab.HOME -> HomeScreen(Modifier.padding(padding), ::open, query, { query = it })
+                Tab.TEMPLES -> DirectoryScreen(Modifier.padding(padding), query, { query = it }, category, { category = it }, saved, ::persist)
+                Tab.MAP -> MapScreen(Modifier.padding(padding), ::open)
+                Tab.JOURNEY -> JourneyScreen(Modifier.padding(padding), saved, itinerary, ::persist)
+                Tab.MORE -> MoreScreen(Modifier.padding(padding), page, { page = it }, draftTitle, { draftTitle = it }, draftDetails, { draftDetails = it },
+                    draftType, { draftType = it }, drafts, { persist("community_drafts", drafts) }, notice, { notice = it })
             }
         }
     }
 }
 
 @Composable
-private fun HomeScreen(modifier: Modifier = Modifier) {
-    LazyColumn(modifier = modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: String, onQuery: (String) -> Unit) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item {
             Text("NAMASTE, WELCOME TO", color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Varanasi", color = Ink, fontSize = 32.sp, fontWeight = FontWeight.Bold)
-            Text("The Guide", color = Color(0xFF75669A), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+            Text("Kashi", color = Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+            Text("Your companion for discovering Varanasi", color = Muted, fontSize = 14.sp)
             Spacer(Modifier.height(12.dp))
-            Surface(shape = RoundedCornerShape(18.dp), color = Color.White, tonalElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Search, contentDescription = null, tint = Saffron)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Search temples, ghats, places...", color = Color.Gray)
+            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search temples, ghats and places") },
+                leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+            if (query.isNotBlank()) TextButton(onClick = { onOpen("Temples") }) { Text("Search the directory for “$query”") }
+        }
+        item {
+            Surface(color = Lavender, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Text("Explore the spiritual heart of India", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
+                    Text("A practical, respectful guide to sacred places, the riverfront, heritage and visitor essentials.", color = Ink, fontSize = 14.sp, lineHeight = 21.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.OfflineBolt, null, tint = Saffron, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Designed to work offline • Free for everyone", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
                 }
             }
         }
+        item { Text("Explore Kashi", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
         item {
-            Surface(shape = RoundedCornerShape(24.dp), color = Lavender, modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Explore the spiritual heart of India", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Temples, sacred ghats, local discoveries and practical travel help — together in one guide.", color = Color(0xFF514C63), fontSize = 14.sp, lineHeight = 21.sp)
-                    Text("Offline-first • Free for everyone", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                HomeTile("Temple directory", "Major, historic and lesser-known temples", "ॐ") { onOpen("Temples") }
+                HomeTile("Ghats & Ganga riverfront", "History, access and visitor guidance", "गं") { onOpen("Ghats & Riverfront") }
+                HomeTile("History & heritage", "Architecture, culture and documented history", "इत") { onOpen("History & Heritage") }
+                HomeTile("Explore map", "Offline map packages and place locations", "⌖") { onOpen("Explore Map") }
+                HomeTile("Plan your journey", "Save places and build your own itinerary", "✓") { onOpen("My Journey") }
+                HomeTile("Visitor essentials", "Transport, food, stays and useful services", "＋") { onOpen("Visitor Essentials") }
             }
         }
-        item { Text("Explore Kashi", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold) }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                FeatureRow("Temples", "Famous and lesser-known sacred places", "ॐ")
-                FeatureRow("Ghats & Ganga Aarti", "Explore the riverfront and its traditions", "दी")
-                FeatureRow("History & Heritage", "Stories, architecture and cultural context", "इत")
-                FeatureRow("Plan Your Darshan", "Create a practical visit plan", "✓")
-                FeatureRow("Community Tips", "Useful information shared by visitors", "♡")
-            }
-        }
-        item { Text("Information will show its source and last-verified date. Live timings and arrangements can change; check official notices before travelling.", color = Color.Gray, fontSize = 11.sp, lineHeight = 16.sp) }
+        item { Text("We distinguish verified facts, historical records, religious traditions and community reports. Time-sensitive information always needs a last-checked date.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp) }
     }
 }
 
 @Composable
-private fun FeatureRow(title: String, subtitle: String, symbol: String) {
-    Surface(shape = RoundedCornerShape(18.dp), color = Color.White, modifier = Modifier.fillMaxWidth()) {
+private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: () -> Unit) {
+    Surface(color = Color.White, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) { Text(symbol, color = Saffron, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
-            Spacer(Modifier.width(13.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                Text(subtitle, color = Color.Gray, fontSize = 12.sp)
-            }
-            Text("›", color = Saffron, fontSize = 25.sp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) { Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Text(subtitle, color = Muted, fontSize = 11.sp) }
+            Icon(Icons.Default.ChevronRight, null, tint = Saffron)
         }
     }
 }
 
 @Composable
-private fun PlaceholderScreen(title: String, description: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.Explore, contentDescription = null, tint = Saffron, modifier = Modifier.size(48.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(8.dp))
-        Text(description, color = Color.Gray, fontSize = 14.sp, lineHeight = 21.sp)
-        Spacer(Modifier.height(16.dp))
-        Text("Planned for the next development phases", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String) -> Unit, category: String, onCategory: (String) -> Unit,
+    saved: MutableList<String>, persist: (String, List<String>) -> Unit) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        item {
+            Text("Discover sacred places", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Search and filter the local guide catalogue.", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search by name or area") },
+                leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.forEach { option -> FilterChip(selected = category == option, onClick = { onCategory(option) }, label = { Text(option, fontSize = 10.sp) }) }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Icon(Icons.Default.LibraryBooks, null, tint = Saffron, modifier = Modifier.size(30.dp))
+                    Text("Verified place catalogue is being prepared", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text("This directory is ready for source-checked temple, ghat and heritage records. A place will only be published after its name, location, source, review status and checked date are recorded. No invented opening hours or coordinates.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                    Text("Search: ${if (query.isBlank()) "All places" else query}", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Category: $category", color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        item { Text("Your saved places", fontWeight = FontWeight.Bold, color = Ink, fontSize = 16.sp) }
+        if (saved.isEmpty()) item { Text("Saved places will appear here when place records are connected. Your saved list stays on this device.", color = Muted, fontSize = 12.sp) }
+        items(saved.toList()) { place -> ListRow(place, "Saved on this device", Icons.Default.Bookmark) { saved.remove(place); persist("saved_places", saved) } }
+    }
+}
+
+@Composable
+private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
+    Column(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Explore Varanasi", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(58.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("Offline map package", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text("The map screen is prepared, but map tiles and routing data are not bundled yet. Offline maps need a properly licensed downloadable dataset and local road-routing data. We will not bulk-download from public OSM tile servers or depend on a paid map API.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                Spacer(Modifier.height(12.dp))
+                Text("OpenStreetMap data requires attribution and licence compliance when integrated.", color = Saffron, fontSize = 11.sp)
+            }
+        }
+        Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.fillMaxWidth()) { Text("Visitor essentials") }
+    }
+}
+
+@Composable
+private fun JourneyScreen(modifier: Modifier, saved: MutableList<String>, itinerary: MutableList<String>, persist: (String, List<String>) -> Unit) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Text("My Journey", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text("Your plans and saved places are stored locally on this device.", color = Muted, fontSize = 13.sp)
+            Text("My itinerary", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        }
+        if (itinerary.isEmpty()) item {
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                Text("Your itinerary is empty. When place records are connected, you will be able to add them here and organise your visit without an account.", Modifier.padding(16.dp), color = Muted, fontSize = 13.sp)
+            }
+        }
+        items(itinerary.toList()) { place -> ListRow(place, "In your itinerary", Icons.Default.Event) { itinerary.remove(place); persist("itinerary", itinerary) } }
+        item { Text("Saved places (${saved.size})", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        items(saved.toList()) { place -> ListRow(place, "Saved locally", Icons.Default.Bookmark) { saved.remove(place); persist("saved_places", saved) } }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Unit, title: String, setTitle: (String) -> Unit,
+    details: String, setDetails: (String) -> Unit, type: String, setType: (String) -> Unit,
+    drafts: MutableList<String>, persist: () -> Unit, notice: String?, setNotice: (String?) -> Unit) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        item {
+            Text(if (page == "Community & More" || page == "More") "More for your visit" else page, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Helpful information and community tools", color = Muted, fontSize = 13.sp)
+        }
+        if (page == "Community & More" || page == "More") {
+            item { HomeTile("Ghats & Riverfront", "Riverfront guide and safety notes", "गं") { setPage("Ghats & Riverfront") } }
+            item { HomeTile("History & Heritage", "Historical and cultural references", "इत") { setPage("History & Heritage") } }
+            item { HomeTile("Visitor Essentials", "Food, stays, transport and services", "＋") { setPage("Visitor Essentials") } }
+            item { HomeTile("Community contribution", "Prepare a correction or local tip", "♡") { setPage("Community Contribution") } }
+            item { HomeTile("About & data principles", "Sources, privacy and offline use", "i") { setPage("About & Data") } }
+        } else if (page == "Community Contribution") {
+            item {
+                Text("Contribute a correction or visitor tip", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Drafts are saved only on this device. They are not uploaded or visible to other visitors. Public publishing needs a free, moderated distribution process and is not enabled yet.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+            }
+            item {
+                var expanded by remember { mutableStateOf(false) }
+                ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+                    OutlinedTextField(value = type, onValueChange = {}, readOnly = true, label = { Text("Contribution type") },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
+                    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        listOf("Place correction", "Local visitor tip", "Accessibility update", "Historical reference").forEach { option ->
+                            DropdownMenuItem(text = { Text(option) }, onClick = { type = option; expanded = false })
+                        }
+                    }
+                }
+            }
+            item { OutlinedTextField(title, setTitle, modifier = Modifier.fillMaxWidth(), label = { Text("Place or subject") }, singleLine = true) }
+            item { OutlinedTextField(details, setDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text("Details and source, if known") },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)) }
+            item {
+                Button(onClick = {
+                    if (title.isNotBlank() && details.isNotBlank()) {
+                        drafts.add(0, "$type — $title: $details")
+                        persist(); setTitle(""); setDetails(""); setNotice("Draft saved on this device.")
+                    } else setNotice("Please enter a subject and details.")
+                }, modifier = Modifier.fillMaxWidth()) { Text("Save draft locally") }
+            }
+            if (!notice.isNullOrBlank()) item { Text(notice ?: "", color = Saffron, fontSize = 12.sp) }
+            item { Text("Local drafts (${drafts.size})", color = Ink, fontWeight = FontWeight.Bold) }
+            items(drafts) { Text("• $it", color = Muted, fontSize = 12.sp) }
+        } else {
+            item {
+                Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(when (page) {
+                            "Ghats & Riverfront" -> "Ghats and riverfront guide"
+                            "History & Heritage" -> "History, architecture and living traditions"
+                            "Visitor Essentials" -> "Visitor essentials"
+                            else -> "About this guide"
+                        }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(when (page) {
+                            "Ghats & Riverfront" -> "Individual ghat records will include verified names, access notes, facilities, safety guidance, source references and checked dates. Aarti schedules are time-sensitive and will not be guessed."
+                            "History & Heritage" -> "Entries will clearly separate documented history, scholarly interpretation, religious belief and local oral tradition, with references for factual claims."
+                            "Visitor Essentials" -> "Directory sections will cover food, accommodation, transport, hospitals, toilets, drinking water and parking. Contact details and operating information will show when they were last checked."
+                            else -> "This app is designed to remain free: no ads, subscriptions, mandatory account or paid APIs. Personal journey data stays on your device. Location will only be requested if a future nearby or navigation feature needs it."
+                        }, color = Muted, fontSize = 13.sp, lineHeight = 20.sp)
+                        Text("Content status: awaiting source-checked records", color = Saffron, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                    }
+                }
+            }
+            item { OutlinedButton(onClick = { setPage("Community & More"); setNotice(null) }, modifier = Modifier.fillMaxWidth()) { Text("Back to More") } }
+        }
+    }
+}
+
+@Composable
+private fun ListRow(title: String, subtitle: String, icon: ImageVector, onRemove: () -> Unit) {
+    Surface(color = Color.White, shape = RoundedCornerShape(15.dp), modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = Saffron)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) { Text(title, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold); Text(subtitle, color = Muted, fontSize = 11.sp) }
+            IconButton(onClick = onRemove) { Icon(Icons.Default.DeleteOutline, contentDescription = "Remove", tint = Muted) }
+        }
     }
 }
