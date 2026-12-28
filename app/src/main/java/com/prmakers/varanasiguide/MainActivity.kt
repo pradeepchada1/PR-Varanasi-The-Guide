@@ -54,7 +54,7 @@ private val extraTranslations = mapOf(
         "No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review." to "ప్రస్తుత ప్రారంభ జాబితాలో సరిపోలే సమాచారం లేదు. మూలాలను పరిశీలించిన తర్వాత మరిన్ని దేవాలయాలు చేర్చబడతాయి."
     )
 )
-@Composable private fun tr(text: String): String = extraTranslations[LocalAppLanguage.current]?.get(text) ?: appTranslations[LocalAppLanguage.current]?.get(text) ?: text
+@Composable private fun tr(text: String): String { val key = text.replace("\n", "\\n"); return extraTranslations[LocalAppLanguage.current]?.get(key) ?: appTranslations[LocalAppLanguage.current]?.get(key) ?: text }
 
 private val Saffron = Color(0xFFB85C24)
 private val Ink = Color(0xFF27243A)
