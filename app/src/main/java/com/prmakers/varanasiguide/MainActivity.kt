@@ -35,6 +35,44 @@ private val Muted = Color(0xFF716C7D)
 private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MAP("Explore"), JOURNEY("Journey"), MORE("More") }
 private val categories = listOf("All", "Temples", "Ghats", "Heritage", "Visitor help")
 private val languages = listOf("English", "हिन्दी", "తెలుగు", "தமிழ்", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ગુજરાતી", "বাংলা", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو")
+private data class GuidePlace(
+    val id: String, val name: String, val category: String, val summary: String,
+    val sourceLabel: String, val sourceUrl: String, val checked: String = "2026-12-28"
+)
+
+private val starterPlaces = listOf(
+    GuidePlace("kashi-vishwanath", "Shri Kashi Vishwanath Temple", "Temples",
+        "Dedicated to Lord Shiva and revered as a Jyotirlinga. The present temple structure is attributed to Maharani Ahilyabai Holkar in 1780; the temple's own history and local traditions should be read separately.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("maa-annapurna", "Maa Annapurna Temple", "Temples",
+        "A temple dedicated to Goddess Annapurna, associated with nourishment. The district tourism listing places it near Kashi Vishwanath Temple.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("sankatha", "Sankatha Temple", "Temples",
+        "A temple dedicated to Devi Sankatha, listed near Sindhia Ghat. The district listing also mentions Navagraha shrines in the vicinity.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("kal-bhairav", "Kal Bhairav Temple", "Temples",
+        "An important Shiva temple in Varanasi. The belief that Kal Bhairav is the guardian or Kotwal of Kashi is a religious tradition, not a measurable historical claim.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("mrityunjay-mahadev", "Mrityunjay Mahadev Temple", "Temples",
+        "A Shiva temple on the Daranagar–Kal Bhairav route. The district listing notes a nearby well of religious significance; health-related claims about its water are not verified here.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("new-vishwanath", "New Vishwanath Temple (BHU)", "Temples",
+        "A modern temple within Banaras Hindu University, planned by Pandit Madan Mohan Malaviya and built by the Birla family, according to the district listing.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("tulsi-manas", "Tulsi Manas Temple", "Temples",
+        "A temple dedicated to Lord Rama. The district listing associates the site with Tulsidas and the Ramcharitmanas tradition.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("sankat-mochan", "Sankat Mochan Hanuman Temple", "Temples",
+        "A Hanuman temple associated with Goswami Tulsidas. The Kashi official portal describes its devotional and cultural importance, including the annual music festival.",
+        "Kashi Official Web Portal", "https://www.darshan.kashi.gov.in/listing-details/shri-sankat-mochan-temple"),
+    GuidePlace("durga-kund", "Shri Durga Temple (Durga Kund)", "Temples",
+        "A temple dedicated to Goddess Durga beside the sacred Durga Kund. The district listing describes the temple as an 18th-century structure.",
+        "Kashi Official Web Portal", "https://www.darshan.kashi.gov.in/listing-details/shri-durga-temple"),
+    GuidePlace("bharat-mata", "Bharat Mata Temple", "Temples",
+        "A distinctive temple housing a marble relief map of India. The district listing records its inauguration by Mahatma Gandhi in 1936.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/")
+)
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -180,12 +218,16 @@ private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: (
 @Composable
 private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String) -> Unit, category: String, onCategory: (String) -> Unit,
     saved: MutableList<String>, persist: (String, List<String>) -> Unit) {
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    val visiblePlaces = starterPlaces.filter { place ->
+        (category == "All" || category == place.category) &&
+            (query.isBlank() || place.name.contains(query, true) || place.summary.contains(query, true))
+    }
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text("Discover sacred places", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Search and filter the local guide catalogue.", color = Muted, fontSize = 13.sp)
+            Text("Starter directory • source-checked from government tourism listings", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search by name or area") },
+            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search by name or detail") },
                 leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
         }
         item {
@@ -193,20 +235,36 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                 categories.forEach { option -> FilterChip(selected = category == option, onClick = { onCategory(option) }, label = { Text(option, fontSize = 10.sp) }) }
             }
         }
-        item {
-            Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Icon(Icons.Default.LibraryBooks, null, tint = Saffron, modifier = Modifier.size(30.dp))
-                    Text("Verified place catalogue is being prepared", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Text("This directory is ready for source-checked temple, ghat and heritage records. A place will only be published after its name, location, source, review status and checked date are recorded. No invented opening hours or coordinates.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-                    Text("Search: ${if (query.isBlank()) "All places" else query}", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Category: $category", color = Muted, fontSize = 11.sp)
+        item { Text("${visiblePlaces.size} listed places", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+        if (visiblePlaces.isEmpty()) item {
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
+                Text("No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review.", Modifier.padding(18.dp), color = Muted, fontSize = 13.sp)
+            }
+        }
+        items(visiblePlaces, key = { it.id }) { place ->
+            Surface(color = Color.White, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(place.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(place.summary, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("Source: ${place.sourceLabel}", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Checked: ${place.checked} • Opening hours and access not confirmed here", color = Muted, fontSize = 10.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            if (!saved.contains(place.name)) { saved.add(place.name); persist("saved_places", saved) }
+                        }, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.BookmarkBorder, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(if (saved.contains(place.name)) "Saved" else "Save")
+                        }
+                        Button(onClick = {
+                            val key = "itinerary"
+                            // The parent-owned local itinerary is managed on the Journey screen.
+                            // A saved place can be added there after the journey action is wired.
+                            if (!saved.contains(place.name)) { saved.add(place.name); persist("saved_places", saved) }
+                        }, modifier = Modifier.weight(1f)) { Text("Save for trip") }
+                    }
                 }
             }
         }
-        item { Text("Your saved places", fontWeight = FontWeight.Bold, color = Ink, fontSize = 16.sp) }
-        if (saved.isEmpty()) item { Text("Saved places will appear here when place records are connected. Your saved list stays on this device.", color = Muted, fontSize = 12.sp) }
-        items(saved.toList()) { place -> ListRow(place, "Saved on this device", Icons.Default.Bookmark) { saved.remove(place); persist("saved_places", saved) } }
+        item { Text("These are initial records, not a complete temple census. Religious beliefs are labelled as traditions; volatile timings are intentionally omitted until verified.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp) }
     }
 }
 
