@@ -3,6 +3,10 @@ package com.prmakers.varanasiguide
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.graphics.Brush
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -111,6 +115,10 @@ private fun VaranasiGuideApp() {
     var draftDetails by remember { mutableStateOf("") }
     var draftType by remember { mutableStateOf("Place correction") }
     var notice by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = tab != Tab.HOME || page != "Home") {
+        if (page != "Home" && tab == Tab.MORE) { page = "Community & More"; notice = null }
+        else { tab = Tab.HOME; page = "Home" }
+    }
     val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_places", emptySet()) ?: emptySet()) } }
     val itinerary = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("itinerary", emptySet()) ?: emptySet()) } }
     val visited = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("visited_places", emptySet()) ?: emptySet()) } }
@@ -181,53 +189,103 @@ private fun VaranasiGuideApp() {
 
 @Composable
 private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: String, onQuery: (String) -> Unit) {
-    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+    LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
-            Text("NAMASTE, WELCOME TO", color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
-            Text("Kashi", color = Ink, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-            Text("Your companion for discovering Varanasi", color = Muted, fontSize = 14.sp)
-            Spacer(Modifier.height(12.dp))
-            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search temples, ghats and places") },
-                leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true, shape = RoundedCornerShape(16.dp),
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-            if (query.isNotBlank()) TextButton(onClick = { onOpen("Temples") }) { Text("Search the directory for “$query”") }
-        }
-        item {
-            Surface(color = Lavender, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text("Explore the spiritual heart of India", fontSize = 21.sp, fontWeight = FontWeight.Bold, color = Ink)
-                    Text("A practical, respectful guide to sacred places, the riverfront, heritage and visitor essentials.", color = Ink, fontSize = 14.sp, lineHeight = 21.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.OfflineBolt, null, tint = Saffron, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Designed to work offline • Free for everyone", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Surface(
+                color = Color.Transparent, shape = RoundedCornerShape(28.dp), modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    Modifier.background(Brush.linearGradient(listOf(Color(0xFF4C345F), Color(0xFF80503F), Color(0xFFBD784D)))).padding(22.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("NAMASTE  •  WELCOME TO KASHI", color = Color.White.copy(alpha = .88f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("Discover the\nsoul of Varanasi.", color = Color.White, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
+                    Text("Sacred places, riverfront stories and practical guidance — thoughtfully brought together.", color = Color.White.copy(alpha = .92f), fontSize = 13.sp, lineHeight = 19.sp)
+                    OutlinedTextField(
+                        value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Search temples, ghats and places", fontSize = 12.sp) },
+                        leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true,
+                        shape = RoundedCornerShape(15.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
+                            focusedBorderColor = Color.White, unfocusedBorderColor = Color.White,
+                            focusedTextColor = Ink, unfocusedTextColor = Ink
+                        )
+                    )
+                    Button(onClick = { onOpen("Temples") }, modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF874126))) {
+                        Text("Explore Kashi", fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(7.dp)); Icon(Icons.Default.ArrowForward, null, modifier = Modifier.size(17.dp))
                     }
                 }
             }
         }
-        item { Text("Explore Kashi", fontSize = 19.sp, fontWeight = FontWeight.Bold, color = Ink) }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                HomeTile("Temple directory", "Major, historic and lesser-known temples", "ॐ") { onOpen("Temples") }
-                HomeTile("Ghats & Ganga riverfront", "History, access and visitor guidance", "गं") { onOpen("Ghats & Riverfront") }
-                HomeTile("History & heritage", "Architecture, culture and documented history", "इत") { onOpen("History & Heritage") }
-                HomeTile("Explore map", "Offline map packages and place locations", "⌖") { onOpen("Explore Map") }
-                HomeTile("Plan your journey", "Save places and build your own itinerary", "✓") { onOpen("My Journey") }
-                HomeTile("Visitor essentials", "Transport, food, stays and useful services", "＋") { onOpen("Visitor Essentials") }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeStat("15", "Initial place records", Icons.Default.TempleHindu, Modifier.weight(1f))
+                HomeStat("Offline", "Personal journey", Icons.Default.Bookmark, Modifier.weight(1f))
             }
         }
-        item { Text("We distinguish verified facts, historical records, religious traditions and community reports. Time-sensitive information always needs a last-checked date.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Explore the city", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Choose a starting point for your Kashi visit", color = Muted, fontSize = 11.sp)
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeTile("Temple directory", "Source-attributed sacred place records", "ॐ") { onOpen("Temples") }
+                HomeTile("Ghats & Ganga riverfront", "Explore the riverfront and its traditions", "गं") { onOpen("Ghats & Riverfront") }
+                HomeTile("History & heritage", "Culture, architecture and documented history", "इत") { onOpen("History & Heritage") }
+                HomeTile("Explore map", "Map package and routing availability", "⌖") { onOpen("Explore Map") }
+                HomeTile("Plan your journey", "Save places and build an itinerary", "✓") { onOpen("My Journey") }
+                HomeTile("Visitor essentials", "Transport, health and practical guidance", "＋") { onOpen("Visitor Essentials") }
+            }
+        }
+        item {
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF))) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.VerifiedUser, null, tint = Saffron, modifier = Modifier.size(23.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("Information with care", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("Sources and checked dates are shown. Timings and facilities are not guessed.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                    }
+                }
+            }
+        }
+        item { Text("Free for everyone • No ads • No subscription • No account required", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+    }
+}
+
+@Composable
+private fun HomeStat(value: String, label: String, icon: ImageVector, modifier: Modifier) {
+    Surface(modifier, color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF))) {
+        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(36.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) { Icon(icon, null, tint = Saffron) }
+            Spacer(Modifier.width(9.dp))
+            Column {
+                Text(value, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(label, color = Muted, fontSize = 9.sp)
+            }
+        }
     }
 }
 
 @Composable
 private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: () -> Unit) {
-    Surface(color = Color.White, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) { Text(symbol, color = Saffron, fontWeight = FontWeight.Bold, fontSize = 17.sp) }
+            Box(Modifier.size(45.dp).background(Lavender, RoundedCornerShape(15.dp)), contentAlignment = Alignment.Center) {
+                Text(symbol, color = Saffron, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
             Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) { Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Text(subtitle, color = Muted, fontSize = 11.sp) }
-            Icon(Icons.Default.ChevronRight, null, tint = Saffron)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(subtitle, color = Muted, fontSize = 10.sp)
+            }
+            Icon(Icons.Default.ChevronRight, null, tint = Muted)
         }
     }
 }
@@ -293,16 +351,19 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
 
 @Composable
 private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
-    Column(modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Explore Varanasi", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Surface(color = Color.White, shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(58.dp))
-                Spacer(Modifier.height(12.dp))
+        Text("A map experience is being prepared for offline visitors.", color = Muted, fontSize = 12.sp)
+        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(78.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(42.dp))
+                }
                 Text("Offline map package", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("The map screen is prepared, but map tiles and routing data are not bundled yet. Offline maps need a properly licensed downloadable dataset and local road-routing data. We will not bulk-download from public OSM tile servers or depend on a paid map API.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
-                Spacer(Modifier.height(12.dp))
-                Text("OpenStreetMap data requires attribution and licence compliance when integrated.", color = Saffron, fontSize = 11.sp)
+                Text("Not available in this build yet", color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("The current app does not include map tiles, place pins, current-location display or walking directions. We will only add a map after packaging properly licensed data and local routing information.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
+                Divider(color = Color(0xFFEAE4DF))
+                Text("OpenStreetMap attribution and licence requirements will be respected. Public tile servers will not be bulk-downloaded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
             }
         }
         Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.fillMaxWidth()) { Text("Visitor essentials") }
