@@ -1,48 +1,64 @@
-# Product specification
+# Product specification and implementation status
 
 ## Product
-Varanasi - The Guide. A free, offline-first Android companion for pilgrims and visitors to Varanasi/Kashi.
+Varanasi - The Guide: a free, offline-first Android companion for pilgrims and visitors to Varanasi/Kashi.
 
 ## Confirmed decisions
-- Android first.
-- Offline + optional online updates.
-- All major Indian languages, delivered in manageable language packs.
-- Comprehensive coverage including small and lesser-known temples.
-- Sources: official sources, historical references and community contributions.
-- No advertisements, subscriptions, paid APIs, paid SDKs, paid hosting or features requiring payment.
-- No mandatory login.
-- Community content must be moderated and clearly labelled; official facts and user reports must never be conflated.
+- Android first; Kotlin + Jetpack Compose.
+- Offline-first with optional user-initiated online updates.
+- All major Indian languages are planned; language packs must be reviewed before release.
+- Comprehensive temple coverage, including smaller and lesser-known temples.
+- Sources: official sources, historical references and clearly labelled community contributions.
+- No ads, subscriptions, premium tier, mandatory login, paid APIs/SDKs/hosting or paid feature dependencies.
+- No recurring or one-time spending by the user without explicit approval. Replace paid dependencies with free/offline alternatives or omit them.
+- No instant public community sync promise without a sustainable, zero-cost moderated publishing path.
 
 ## Navigation
 1. Home
 2. Temples
 3. Explore Map
 4. My Journey
-5. Community & More
+5. More (ghats, heritage, visitor essentials, community and about)
 
-## Main modules
-- Temple directory: name variants, address, coordinates, deity/tradition, history, significance, accessibility, facilities, darshan/timing notes, official links, sources, verification date.
-- Ghats and riverfront: history, access, facilities, safety notes, aarti information with freshness labels.
-- Heritage and knowledge: history, architecture, traditions; distinguish documented history from religious belief and local tradition.
-- Map: downloadable city/area packages, offline place search, map attribution, walking routes only when routing data supports them.
-- Journey planner: user-created itineraries, favourites, visited checklist, local-only data.
-- Visitor guide: food, accommodation, transport, hospitals, toilets, drinking water and parking; time-sensitive entries carry last-verified timestamps.
-- Community: local draft queue, contribution metadata, review workflow, corrections and abuse reporting. Public publishing requires a no-cost, sustainable distribution channel; no instant-sync promise without a backend.
-- Languages: Hindi, English and other major Indian languages, with review workflow for religious/historical terminology.
+## Module requirements
+- Temple directory: canonical name and variants, address, coordinates, deity/tradition, history, significance, accessibility, facilities, darshan/timing notes, official links, source, source type, checked date and review status.
+- Ghats and riverfront: history, access, facilities, safety notes and aarti information with freshness labels.
+- Heritage and knowledge: references for history/architecture; distinguish documented history, interpretation, religious belief and local tradition.
+- Map: downloadable city/area packages, offline place search, attribution and local routing only when routing data is included.
+- Journey planner: local favourites, user-created itinerary and visited checklist; no account required.
+- Visitor guide: food, accommodation, transport, hospitals, toilets, drinking water and parking; time-sensitive details carry last-checked timestamps.
+- Community: local drafts, contribution metadata, review workflow, correction and abuse-reporting process. Drafts are not published automatically.
+- Languages: English and major Indian languages with review workflow for religious and historical terminology.
 
-## Data principles
-- Every factual record has a source, source type, date checked and confidence/review status.
+## Data quality and privacy
+- Every factual record requires a source/source type, checked date, confidence and review status.
 - Opening hours, prices, crowd conditions and schedules are volatile and must show a last-checked date.
-- Never fabricate temple listings, coordinates, opening hours or official relationships.
-- User-submitted claims remain labelled as community reports until verified.
-- Store personal favourites and itineraries locally by default.
+- Never fabricate listings, coordinates, opening hours, official relationships or current arrangements.
+- Community reports remain clearly labelled until independently reviewed.
+- Personal favourites, itinerary and contribution drafts are stored locally by default.
+- No mandatory account. No background location, contacts, SMS, microphone or broad storage permission.
+- Ask for foreground location only when a user explicitly starts a nearby or navigation feature.
 
-## Permissions
-Phase 1: INTERNET and ACCESS_NETWORK_STATE only.
-Later, request foreground coarse/fine location only after a user starts nearby search or navigation. Request notifications only if a user enables alerts. No background location, contacts, SMS, microphone or broad storage access.
+## Zero-cost map policy
+- Prefer bundled or user-downloaded map packages with a licence permitting the intended use.
+- MapLibre is a renderer, not a map-data provider. OpenStreetMap data requires attribution and ODbL compliance.
+- Do not bulk-download from public OSM tile servers.
+- Offline turn-by-turn/walking navigation requires local road graph/routing data, not merely a static map image.
+- Live traffic, live weather and real-time availability may be omitted if a sustainable free source is unavailable.
 
-## Zero-cost guardrails
-- Prefer offline bundled data and user-initiated updates.
-- Do not depend on free-tier quotas for core app operation.
-- No use of public OSM tile servers for bulk/offline downloads; comply with OSM attribution and tile usage policies.
-- If a free service changes terms or imposes payment, disable or replace the optional feature rather than incur charges.
+## Implementation status (2026-12-28)
+- [x] Compose app shell and five-section navigation.
+- [x] Home entry points for temples, ghats, heritage, map, journey and visitor essentials.
+- [x] Directory search field and category filter UI.
+- [x] Local-device persistence for language preference, saved-place list, itinerary list and community drafts.
+- [x] Community contribution form with local-only/no-publishing disclosure.
+- [x] Map screen explains that map tiles/routing are not yet bundled and states OSM attribution constraints.
+- [x] Ghats, heritage, visitor essentials and privacy/data-principle information screens.
+- [ ] Source-checked temple/ghat/heritage/visitor records and multilingual translations.
+- [ ] Downloadable offline vector map package and local routing data.
+- [ ] MapLibre integration after a compliant zero-cost data packaging method is validated.
+- [ ] Moderated public contribution distribution; no backend or public sync is enabled.
+- [ ] Automated tests, Android Gradle build and device testing.
+
+## Release gate
+Do not describe the app as having a working offline map, navigation, verified directory, translated content or public community publishing until those components and source data are implemented and tested. Build and test the APK/AAB before any Play Store release.
