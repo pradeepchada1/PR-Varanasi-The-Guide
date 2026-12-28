@@ -122,9 +122,9 @@ private fun VaranasiGuideApp() {
     val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_places", emptySet()) ?: emptySet()) } }
     val itinerary = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("itinerary", emptySet()) ?: emptySet()) } }
     val visited = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("visited_places", emptySet()) ?: emptySet()) } }
-    val drafts = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("community_drafts", emptySet()) ?: emptySet()) } }
+    val drafts = remember { mutableStateListOf<String>().apply { addAll((prefs.getString("community_drafts_list", null)?.lines() ?: (prefs.getStringSet("community_drafts", emptySet()) ?: emptySet()).toList()).filter { it.isNotBlank() }) } }
 
-    fun persist(key: String, values: List<String>) { prefs.edit().putStringSet(key, values.toSet()).apply() }
+    fun persist(key: String, values: List<String>) { val edit = prefs.edit(); if (key == "community_drafts") edit.putString("community_drafts_list", values.joinToString("\n")) else edit.putStringSet(key, values.toSet()); edit.apply() }
     fun open(destination: String) {
         page = destination
         tab = when (destination) {
@@ -438,7 +438,14 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
             }
             if (!notice.isNullOrBlank()) item { Text(notice ?: "", color = Saffron, fontSize = 12.sp) }
             item { Text("Local drafts (${drafts.size})", color = Ink, fontWeight = FontWeight.Bold) }
-            items(drafts) { Text("• $it", color = Muted, fontSize = 12.sp) }
+            items(drafts) { draft ->
+                Surface(color = Color.White, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 13.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(draft, color = Muted, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                        IconButton(onClick = { drafts.remove(draft); persist() }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Delete draft", tint = Muted) }
+                    }
+                }
+            }
         } else {
             item {
                 Surface(color = Color.White, shape = RoundedCornerShape(18.dp)) {
