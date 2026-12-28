@@ -116,7 +116,7 @@ private fun VaranasiGuideApp() {
     var draftType by remember { mutableStateOf("Place correction") }
     var notice by remember { mutableStateOf<String?>(null) }
     BackHandler(enabled = tab != Tab.HOME || page != "Home") {
-        if (page != "Home" && tab == Tab.MORE) { page = "Community & More"; notice = null }
+        if (tab == Tab.MORE && page != "More" && page != "Community & More") { page = "More"; notice = null }
         else { tab = Tab.HOME; page = "Home" }
     }
     val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_places", emptySet()) ?: emptySet()) } }
