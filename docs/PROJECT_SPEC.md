@@ -49,12 +49,14 @@ Varanasi - The Guide: a free, offline-first Android companion for pilgrims and v
 ## Implementation status (2026-12-28)
 - [x] Compose app shell and five-section navigation.
 - [x] Home entry points for temples, ghats, heritage, map, journey and visitor essentials.
-- [x] Directory search field and category filter UI.
+- [x] Directory search and category filters with 10 initial temple records and 5 initial ghat records, each carrying source attribution and a checked date. See `docs/INITIAL_CONTENT_SOURCES.md`.
+- [x] Place records can be saved locally or added to the local journey list.
 - [x] Local-device persistence for language preference, saved-place list, itinerary list and community drafts.
 - [x] Community contribution form with local-only/no-publishing disclosure.
 - [x] Map screen explains that map tiles/routing are not yet bundled and states OSM attribution constraints.
 - [x] Ghats, heritage, visitor essentials and privacy/data-principle information screens.
-- [ ] Source-checked temple/ghat/heritage/visitor records and multilingual translations.
+- [ ] Expand the initial sourced temple/ghat set into comprehensive coverage, including neighbourhood shrines and additional faith traditions; add sourced heritage/visitor-service records.
+- [ ] Translate content and UI into the selected Indian languages; the current selector only stores a preference.
 - [ ] Downloadable offline vector map package and local routing data.
 - [ ] MapLibre integration after a compliant zero-cost data packaging method is validated.
 - [ ] Moderated public contribution distribution; no backend or public sync is enabled.
