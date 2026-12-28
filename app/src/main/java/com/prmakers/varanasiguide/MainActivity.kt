@@ -71,7 +71,22 @@ private val starterPlaces = listOf(
         "Kashi Official Web Portal", "https://www.darshan.kashi.gov.in/listing-details/shri-durga-temple"),
     GuidePlace("bharat-mata", "Bharat Mata Temple", "Temples",
         "A distinctive temple housing a marble relief map of India. The district listing records its inauguration by Mahatma Gandhi in 1936.",
-        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/")
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/temples-of-importance/"),
+    GuidePlace("dashashwamedh-ghat", "Dashashwamedh Ghat", "Ghats",
+        "A major Ganga riverfront ghat. The district's published sacred-ghats article names it among the places associated with Ganga Aarti; this is not a guarantee of today's schedule.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/hi/18588-2/attachment/2018040913/"),
+    GuidePlace("assi-ghat", "Assi Ghat", "Ghats",
+        "A well-known southern riverfront ghat. The district's published sacred-ghats article mentions Ganga Aarti and morning cultural activities at Assi; confirm current programmes locally.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/hi/18588-2/attachment/2018040913/"),
+    GuidePlace("kedar-ghat", "Kedar Ghat", "Ghats",
+        "A Ganga riverfront ghat named by the district's published sacred-ghats article among places associated with Ganga Aarti. No current event timing is asserted.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/hi/18588-2/attachment/2018040913/"),
+    GuidePlace("panchganga-ghat", "Panchganga Ghat", "Ghats",
+        "A Ganga riverfront ghat named by the district's published sacred-ghats article among places associated with Ganga Aarti. No current event timing is asserted.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/hi/18588-2/attachment/2018040913/"),
+    GuidePlace("sheetla-ghat", "Sheetla Ghat", "Ghats",
+        "A Ganga riverfront ghat named by the district's published sacred-ghats article among places associated with Ganga Aarti. No current event timing is asserted.",
+        "District Varanasi, Government of Uttar Pradesh", "https://varanasi.nic.in/hi/18588-2/attachment/2018040913/")
 )
 
 
