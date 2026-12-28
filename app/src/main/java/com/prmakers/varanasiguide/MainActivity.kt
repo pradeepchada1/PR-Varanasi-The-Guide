@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -152,7 +153,7 @@ private fun VaranasiGuideApp() {
         ) { padding ->
             when (tab) {
                 Tab.HOME -> HomeScreen(Modifier.padding(padding), ::open, query, { query = it })
-                Tab.TEMPLES -> DirectoryScreen(Modifier.padding(padding), query, { query = it }, category, { category = it }, saved, ::persist)
+                Tab.TEMPLES -> DirectoryScreen(Modifier.padding(padding), query, { query = it }, category, { category = it }, saved, itinerary, ::persist)
                 Tab.MAP -> MapScreen(Modifier.padding(padding), ::open)
                 Tab.JOURNEY -> JourneyScreen(Modifier.padding(padding), saved, itinerary, ::persist)
                 Tab.MORE -> MoreScreen(Modifier.padding(padding), page, { page = it }, draftTitle, { draftTitle = it }, draftDetails, { draftDetails = it },
@@ -217,7 +218,8 @@ private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: (
 
 @Composable
 private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String) -> Unit, category: String, onCategory: (String) -> Unit,
-    saved: MutableList<String>, persist: (String, List<String>) -> Unit) {
+    saved: MutableList<String>, itinerary: MutableList<String>, persist: (String, List<String>) -> Unit) {
+    val uriHandler = LocalUriHandler.current
     val visiblePlaces = starterPlaces.filter { place ->
         (category == "All" || category == place.category) &&
             (query.isBlank() || place.name.contains(query, true) || place.summary.contains(query, true))
@@ -246,7 +248,7 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(place.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text(place.summary, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                    Text("Source: ${place.sourceLabel}", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Source: ${place.sourceLabel} ↗", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uriHandler.openUri(place.sourceUrl) })
                     Text("Checked: ${place.checked} • Opening hours and access not confirmed here", color = Muted, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
@@ -255,11 +257,8 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                             Icon(Icons.Default.BookmarkBorder, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(if (saved.contains(place.name)) "Saved" else "Save")
                         }
                         Button(onClick = {
-                            val key = "itinerary"
-                            // The parent-owned local itinerary is managed on the Journey screen.
-                            // A saved place can be added there after the journey action is wired.
-                            if (!saved.contains(place.name)) { saved.add(place.name); persist("saved_places", saved) }
-                        }, modifier = Modifier.weight(1f)) { Text("Save for trip") }
+                            if (!itinerary.contains(place.name)) { itinerary.add(place.name); persist("itinerary", itinerary) }
+                        }, modifier = Modifier.weight(1f)) { Text(if (itinerary.contains(place.name)) "In journey" else "Add to journey") }
                     }
                 }
             }
