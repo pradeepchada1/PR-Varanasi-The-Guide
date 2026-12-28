@@ -38,7 +38,7 @@ private val Lavender = Color(0xFFF0ECFA)
 private val Muted = Color(0xFF716C7D)
 
 private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MAP("Explore"), JOURNEY("Journey"), MORE("More") }
-private val categories = listOf("All", "Temples", "Ghats", "Heritage", "Visitor help")
+private val categories = listOf("All", "Temples", "Ghats")
 private val languages = listOf("English", "हिन्दी", "తెలుగు", "தமிழ்", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ગુજરાતી", "বাংলা", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو")
 private data class GuidePlace(
     val id: String, val name: String, val category: String, val summary: String,
@@ -294,6 +294,7 @@ private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: (
 private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String) -> Unit, category: String, onCategory: (String) -> Unit,
     saved: MutableList<String>, itinerary: MutableList<String>, visited: MutableList<String>, persist: (String, List<String>) -> Unit) {
     val uriHandler = LocalUriHandler.current
+    var detailPlace by remember { mutableStateOf<GuidePlace?>(null) }
     val visiblePlaces = starterPlaces.filter { place ->
         (category == "All" || category == place.category) &&
             (query.isBlank() || place.name.contains(query, true) || place.summary.contains(query, true))
@@ -320,8 +321,9 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
         items(visiblePlaces, key = { it.id }) { place ->
             Surface(color = Color.White, shape = RoundedCornerShape(17.dp), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(place.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(place.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { detailPlace = place })
                     Text(place.summary, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    TextButton(onClick = { detailPlace = place }, contentPadding = PaddingValues(0.dp)) { Text("View place details", color = Saffron, fontSize = 11.sp) }
                     Text("Source: ${place.sourceLabel} ↗", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uriHandler.openUri(place.sourceUrl) })
                     Text("Checked: ${place.checked} • Opening hours and access not confirmed here", color = Muted, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -346,6 +348,21 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
             }
         }
         item { Text("These are initial records, not a complete temple census. Religious beliefs are labelled as traditions; volatile timings are intentionally omitted until verified.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp) }
+    }
+    detailPlace?.let { place ->
+        AlertDialog(
+            onDismissRequest = { detailPlace = null },
+            title = { Text(place.name, color = Ink, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(place.summary, color = Muted, fontSize = 13.sp)
+                    Text("Source: " + place.sourceLabel, color = Saffron, fontSize = 11.sp)
+                    Text("Checked: " + place.checked + " • Hours and access are not confirmed.", color = Muted, fontSize = 10.sp)
+                }
+            },
+            confirmButton = { TextButton(onClick = { uriHandler.openUri(place.sourceUrl) }) { Text("Open source") } },
+            dismissButton = { TextButton(onClick = { detailPlace = null }) { Text("Close") } }
+        )
     }
 }
 
