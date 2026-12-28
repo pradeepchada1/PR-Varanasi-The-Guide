@@ -113,6 +113,7 @@ private fun VaranasiGuideApp() {
     var notice by remember { mutableStateOf<String?>(null) }
     val saved = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("saved_places", emptySet()) ?: emptySet()) } }
     val itinerary = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("itinerary", emptySet()) ?: emptySet()) } }
+    val visited = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("visited_places", emptySet()) ?: emptySet()) } }
     val drafts = remember { mutableStateListOf<String>().apply { addAll(prefs.getStringSet("community_drafts", emptySet()) ?: emptySet()) } }
 
     fun persist(key: String, values: List<String>) { prefs.edit().putStringSet(key, values.toSet()).apply() }
@@ -168,9 +169,9 @@ private fun VaranasiGuideApp() {
         ) { padding ->
             when (tab) {
                 Tab.HOME -> HomeScreen(Modifier.padding(padding), ::open, query, { query = it })
-                Tab.TEMPLES -> DirectoryScreen(Modifier.padding(padding), query, { query = it }, category, { category = it }, saved, itinerary, ::persist)
+                Tab.TEMPLES -> DirectoryScreen(Modifier.padding(padding), query, { query = it }, category, { category = it }, saved, itinerary, visited, ::persist)
                 Tab.MAP -> MapScreen(Modifier.padding(padding), ::open)
-                Tab.JOURNEY -> JourneyScreen(Modifier.padding(padding), saved, itinerary, ::persist)
+                Tab.JOURNEY -> JourneyScreen(Modifier.padding(padding), saved, itinerary, visited, ::persist)
                 Tab.MORE -> MoreScreen(Modifier.padding(padding), page, { page = it }, draftTitle, { draftTitle = it }, draftDetails, { draftDetails = it },
                     draftType, { draftType = it }, drafts, { persist("community_drafts", drafts) }, notice, { notice = it })
             }
@@ -233,7 +234,7 @@ private fun HomeTile(title: String, subtitle: String, symbol: String, onClick: (
 
 @Composable
 private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String) -> Unit, category: String, onCategory: (String) -> Unit,
-    saved: MutableList<String>, itinerary: MutableList<String>, persist: (String, List<String>) -> Unit) {
+    saved: MutableList<String>, itinerary: MutableList<String>, visited: MutableList<String>, persist: (String, List<String>) -> Unit) {
     val uriHandler = LocalUriHandler.current
     val visiblePlaces = starterPlaces.filter { place ->
         (category == "All" || category == place.category) &&
@@ -275,6 +276,14 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                             if (!itinerary.contains(place.name)) { itinerary.add(place.name); persist("itinerary", itinerary) }
                         }, modifier = Modifier.weight(1f)) { Text(if (itinerary.contains(place.name)) "In journey" else "Add to journey") }
                     }
+                    TextButton(onClick = {
+                        if (visited.contains(place.name)) visited.remove(place.name) else visited.add(place.name)
+                        persist("visited_places", visited)
+                    }) {
+                        Icon(if (visited.contains(place.name)) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(if (visited.contains(place.name)) "Visited" else "Mark as visited")
+                    }
                 }
             }
         }
@@ -301,7 +310,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun JourneyScreen(modifier: Modifier, saved: MutableList<String>, itinerary: MutableList<String>, persist: (String, List<String>) -> Unit) {
+private fun JourneyScreen(modifier: Modifier, saved: MutableList<String>, itinerary: MutableList<String>, visited: MutableList<String>, persist: (String, List<String>) -> Unit) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
             Text("My Journey", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -316,6 +325,9 @@ private fun JourneyScreen(modifier: Modifier, saved: MutableList<String>, itiner
         items(itinerary.toList()) { place -> ListRow(place, "In your itinerary", Icons.Default.Event) { itinerary.remove(place); persist("itinerary", itinerary) } }
         item { Text("Saved places (${saved.size})", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
         items(saved.toList()) { place -> ListRow(place, "Saved locally", Icons.Default.Bookmark) { saved.remove(place); persist("saved_places", saved) } }
+        item { Text("Visited checklist (${visited.size})", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold) }
+        if (visited.isEmpty()) item { Text("Places you mark as visited will appear here.", color = Muted, fontSize = 12.sp) }
+        items(visited.toList()) { place -> ListRow(place, "Visited", Icons.Default.CheckCircle) { visited.remove(place); persist("visited_places", visited) } }
     }
 }
 
