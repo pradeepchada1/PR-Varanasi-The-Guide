@@ -31,6 +31,11 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+
+private val LocalAppLanguage = androidx.compose.runtime.compositionLocalOf { "English" }
+private val appTranslations: Map<String, Map<String, String>> = {"हिन्दी":{"Home":"होम","Temples":"मंदिर","Explore":"खोजें","Journey":"मेरी यात्रा","More":"और","A free guide to Kashi":"काशी के लिए निःशुल्क मार्गदर्शिका","Discover sacred places":"पवित्र स्थलों की खोज करें","Explore the city":"शहर की खोज करें","Choose a starting point for your Kashi visit":"काशी यात्रा की शुरुआत यहाँ से करें","Temple directory":"मंदिर सूची","Ghats & Ganga riverfront":"घाट और गंगा तट","History & heritage":"इतिहास और विरासत","Explore map":"मानचित्र देखें","Plan your journey":"अपनी यात्रा बनाएँ","Visitor essentials":"यात्रियों के लिए ज़रूरी जानकारी","Information with care":"सत्यापित जानकारी","Search temples, ghats and places":"मंदिर, घाट और स्थान खोजें","Explore Kashi":"काशी घूमें","Search by name or detail":"नाम या जानकारी से खोजें","All":"सभी","Ghats":"घाट","View place details":"स्थान का विवरण देखें","Save":"सहेजें","Saved":"सहेजा गया","Add to journey":"यात्रा में जोड़ें","In journey":"यात्रा में शामिल","Mark as visited":"देखे गए के रूप में चिह्नित करें","Visited":"देख लिया","My Journey":"मेरी यात्रा","My itinerary":"मेरी यात्रा योजना","More for your visit":"आपकी यात्रा के लिए और जानकारी","Helpful information and community tools":"उपयोगी जानकारी और समुदाय सुविधाएँ","Community contribution":"समुदाय का योगदान","Contribute a correction or visitor tip":"सुधार या यात्री सुझाव दें","Contribution type":"योगदान का प्रकार","Place or subject":"स्थान या विषय","Details and source, if known":"विवरण और स्रोत, यदि ज्ञात हो","Save draft locally":"ड्राफ़्ट डिवाइस में सहेजें","Back to More":"वापस जाएँ","Open source":"स्रोत खोलें","Close":"बंद करें","Offline map package":"ऑफ़लाइन मानचित्र","Not available in this build yet":"इस संस्करण में अभी उपलब्ध नहीं"},"తెలుగు":{"Home":"హోమ్","Temples":"దేవాలయాలు","Explore":"అన్వేషణ","Journey":"నా ప్రయాణం","More":"మరిన్ని","A free guide to Kashi":"కాశీకి ఉచిత మార్గదర్శిని","Discover sacred places":"పవిత్ర స్థలాలను కనుగొనండి","Explore the city":"నగరాన్ని అన్వేషించండి","Choose a starting point for your Kashi visit":"మీ కాశీ యాత్రను ఇక్కడ ప్రారంభించండి","Temple directory":"దేవాలయాల జాబితా","Ghats & Ganga riverfront":"ఘాట్‌లు & గంగా తీరం","History & heritage":"చరిత్ర & వారసత్వం","Explore map":"మ్యాప్ చూడండి","Plan your journey":"మీ ప్రయాణాన్ని ప్లాన్ చేయండి","Visitor essentials":"ప్రయాణికులకు అవసరమైన సమాచారం","Information with care":"జాగ్రత్తగా ధృవీకరించిన సమాచారం","Search temples, ghats and places":"దేవాలయాలు, ఘాట్‌లు, ప్రదేశాలు వెతకండి","Explore Kashi":"కాశీని అన్వేషించండి","Search by name or detail":"పేరు లేదా వివరాలతో వెతకండి","All":"అన్నీ","Ghats":"ఘాట్‌లు","View place details":"ప్రదేశ వివరాలు చూడండి","Save":"సేవ్ చేయండి","Saved":"సేవ్ చేయబడింది","Add to journey":"ప్రయాణంలో చేర్చండి","In journey":"ప్రయాణంలో ఉంది","Mark as visited":"సందర్శించినట్లు గుర్తించండి","Visited":"సందర్శించారు","My Journey":"నా ప్రయాణం","My itinerary":"నా ప్రయాణ ప్రణాళిక","More for your visit":"మీ యాత్రకు మరింత సమాచారం","Helpful information and community tools":"ఉపయోగకరమైన సమాచారం మరియు కమ్యూనిటీ సాధనాలు","Community contribution":"కమ్యూనిటీ సహకారం","Contribute a correction or visitor tip":"సవరణ లేదా ప్రయాణికుల సూచన ఇవ్వండి","Contribution type":"సహకారం రకం","Place or subject":"ప్రదేశం లేదా విషయం","Details and source, if known":"వివరాలు మరియు మూలం, తెలిస్తే","Save draft locally":"డ్రాఫ్ట్‌ను పరికరంలో సేవ్ చేయండి","Back to More":"వెనక్కి వెళ్లండి","Open source":"మూలాన్ని తెరవండి","Close":"మూసివేయండి","Offline map package":"ఆఫ్‌లైన్ మ్యాప్","Not available in this build yet":"ఈ వెర్షన్‌లో ఇంకా అందుబాటులో లేదు"}}
+@Composable private fun tr(text: String): String = appTranslations[LocalAppLanguage.current]?.get(text) ?: text
+
 private val Saffron = Color(0xFFB85C24)
 private val Ink = Color(0xFF27243A)
 private val Canvas = Color(0xFFFFFAF4)
@@ -39,7 +44,7 @@ private val Muted = Color(0xFF716C7D)
 
 private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MAP("Explore"), JOURNEY("Journey"), MORE("More") }
 private val categories = listOf("All", "Temples", "Ghats")
-private val languages = listOf("English", "हिन्दी", "తెలుగు", "தமிழ்", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ગુજરાતી", "বাংলা", "ਪੰਜਾਬੀ", "ଓଡ଼ିଆ", "অসমীয়া", "اردو")
+private val languages = listOf("English", "हिन्दी", "తెలుగు")
 private data class GuidePlace(
     val id: String, val name: String, val category: String, val summary: String,
     val sourceLabel: String, val sourceUrl: String, val checked: String = "2026-12-28"
@@ -136,12 +141,13 @@ private fun VaranasiGuideApp() {
         }
     }
 
+    CompositionLocalProvider(LocalAppLanguage provides language) {
     MaterialTheme(colorScheme = lightColorScheme(primary = Saffron, onPrimary = Color.White, background = Canvas, surface = Color.White, onSurface = Ink, secondary = Color(0xFF75669A))) {
         Scaffold(
             containerColor = Canvas,
             topBar = {
                 TopAppBar(
-                    title = { Column { Text("Varanasi - The Guide", fontWeight = FontWeight.Bold, fontSize = 17.sp); Text("A free guide to Kashi", fontSize = 11.sp, color = Muted) } },
+                    title = { Column { Text("Varanasi - The Guide", fontWeight = FontWeight.Bold, fontSize = 17.sp); Text(tr("A free guide to Kashi"), fontSize = 11.sp, color = Muted) } },
                     actions = {
                         var expanded by remember { mutableStateOf(false) }
                         TextButton(onClick = { expanded = true }) { Text(language, color = Saffron, fontSize = 12.sp) }
@@ -151,7 +157,7 @@ private fun VaranasiGuideApp() {
                                     language = option
                                     prefs.edit().putString("language", option).apply()
                                     expanded = false
-                                    notice = "Language preference saved. Translated content packs are not included yet."
+                                    notice = null
                                 })
                             }
                         }
@@ -170,7 +176,7 @@ private fun VaranasiGuideApp() {
                             Tab.MORE -> Icons.Default.MoreHoriz
                         }
                         NavigationBarItem(selected = tab == item, onClick = { tab = item; page = item.label },
-                            icon = { Icon(icon, contentDescription = item.label) }, label = { Text(item.label, fontSize = 10.sp) })
+                            icon = { Icon(icon, contentDescription = tr(item.label)) }, label = { Text(tr(item.label), fontSize = 10.sp) })
                     }
                 }
             }
@@ -184,6 +190,7 @@ private fun VaranasiGuideApp() {
                     draftType, { draftType = it }, drafts, { persist("community_drafts", drafts) }, notice, { notice = it })
             }
         }
+    }
     }
 }
 
@@ -228,18 +235,18 @@ private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: Stri
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Explore the city", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Choose a starting point for your Kashi visit", color = Muted, fontSize = 11.sp)
+                Text(tr("Explore the city"), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Choose a starting point for your Kashi visit"), color = Muted, fontSize = 11.sp)
             }
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeTile("Temple directory", "Source-attributed sacred place records", "ॐ") { onOpen("Temples") }
-                HomeTile("Ghats & Ganga riverfront", "Explore the riverfront and its traditions", "गं") { onOpen("Ghats & Riverfront") }
-                HomeTile("History & heritage", "Culture, architecture and documented history", "इत") { onOpen("History & Heritage") }
-                HomeTile("Explore map", "Map package and routing availability", "⌖") { onOpen("Explore Map") }
-                HomeTile("Plan your journey", "Save places and build an itinerary", "✓") { onOpen("My Journey") }
-                HomeTile("Visitor essentials", "Transport, health and practical guidance", "＋") { onOpen("Visitor Essentials") }
+                HomeTile(tr("Temple directory"), "Source-attributed sacred place records", "ॐ") { onOpen("Temples") }
+                HomeTile(tr("Ghats & Ganga riverfront"), "Explore the riverfront and its traditions", "गं") { onOpen("Ghats & Riverfront") }
+                HomeTile(tr("History & heritage"), "Culture, architecture and documented history", "इत") { onOpen("History & Heritage") }
+                HomeTile(tr("Explore map"), "Map package and routing availability", "⌖") { onOpen("Explore Map") }
+                HomeTile(tr("Plan your journey"), "Save places and build an itinerary", "✓") { onOpen("My Journey") }
+                HomeTile(tr("Visitor essentials"), "Transport, health and practical guidance", "＋") { onOpen("Visitor Essentials") }
             }
         }
         item {
@@ -248,7 +255,7 @@ private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: Stri
                     Icon(Icons.Default.VerifiedUser, null, tint = Saffron, modifier = Modifier.size(23.dp))
                     Spacer(Modifier.width(10.dp))
                     Column {
-                        Text("Information with care", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Information with care"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Text("Sources and checked dates are shown. Timings and facilities are not guessed.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                     }
                 }
@@ -301,15 +308,15 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
     }
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
-            Text("Discover sacred places", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Discover sacred places"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
             Text("Starter directory • source-checked from government tourism listings", color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
-            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Search by name or detail") },
+            OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text(tr("Search by name or detail")) },
                 leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                categories.forEach { option -> FilterChip(selected = category == option, onClick = { onCategory(option) }, label = { Text(option, fontSize = 10.sp) }) }
+                categories.forEach { option -> FilterChip(selected = category == option, onClick = { onCategory(option) }, label = { Text(tr(option), fontSize = 10.sp) }) }
             }
         }
         item { Text("${visiblePlaces.size} listed places", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
@@ -323,18 +330,18 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(place.name, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable { detailPlace = place })
                     Text(place.summary, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                    TextButton(onClick = { detailPlace = place }, contentPadding = PaddingValues(0.dp)) { Text("View place details", color = Saffron, fontSize = 11.sp) }
+                    TextButton(onClick = { detailPlace = place }, contentPadding = PaddingValues(0.dp)) { Text(tr("View place details"), color = Saffron, fontSize = 11.sp) }
                     Text("Source: ${place.sourceLabel} ↗", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { uriHandler.openUri(place.sourceUrl) })
                     Text("Checked: ${place.checked} • Opening hours and access not confirmed here", color = Muted, fontSize = 10.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = {
                             if (!saved.contains(place.name)) { saved.add(place.name); persist("saved_places", saved) }
                         }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.BookmarkBorder, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(if (saved.contains(place.name)) "Saved" else "Save")
+                            Icon(Icons.Default.BookmarkBorder, null, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(if (saved.contains(place.name)) tr("Saved") else tr("Save"))
                         }
                         Button(onClick = {
                             if (!itinerary.contains(place.name)) { itinerary.add(place.name); persist("itinerary", itinerary) }
-                        }, modifier = Modifier.weight(1f)) { Text(if (itinerary.contains(place.name)) "In journey" else "Add to journey") }
+                        }, modifier = Modifier.weight(1f)) { Text(if (itinerary.contains(place.name)) tr("In journey") else tr("Add to journey")) }
                     }
                     TextButton(onClick = {
                         if (visited.contains(place.name)) visited.remove(place.name) else visited.add(place.name)
@@ -342,7 +349,7 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                     }) {
                         Icon(if (visited.contains(place.name)) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(if (visited.contains(place.name)) "Visited" else "Mark as visited")
+                        Text(if (visited.contains(place.name)) tr("Visited") else tr("Mark as visited"))
                     }
                 }
             }
@@ -360,8 +367,8 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
                     Text("Checked: " + place.checked + " • Hours and access are not confirmed.", color = Muted, fontSize = 10.sp)
                 }
             },
-            confirmButton = { TextButton(onClick = { uriHandler.openUri(place.sourceUrl) }) { Text("Open source") } },
-            dismissButton = { TextButton(onClick = { detailPlace = null }) { Text("Close") } }
+            confirmButton = { TextButton(onClick = { uriHandler.openUri(place.sourceUrl) }) { Text(tr("Open source")) } },
+            dismissButton = { TextButton(onClick = { detailPlace = null }) { Text(tr("Close")) } }
         )
     }
 }
@@ -369,15 +376,15 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
 @Composable
 private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Explore Varanasi", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Explore Varanasi"), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Text("A map experience is being prepared for offline visitors.", color = Muted, fontSize = 12.sp)
         Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(78.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) {
                     Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(42.dp))
                 }
-                Text("Offline map package", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text("Not available in this build yet", color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Offline map package"), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Not available in this build yet"), color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text("The current app does not include map tiles, place pins, current-location display or walking directions. We will only add a map after packaging properly licensed data and local routing information.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
                 Divider(color = Color(0xFFEAE4DF))
                 Text("OpenStreetMap attribution and licence requirements will be respected. Public tile servers will not be bulk-downloaded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
@@ -391,9 +398,9 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
 private fun JourneyScreen(modifier: Modifier, saved: MutableList<String>, itinerary: MutableList<String>, visited: MutableList<String>, persist: (String, List<String>) -> Unit) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
-            Text("My Journey", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+            Text(tr("My Journey"), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
             Text("Your plans and saved places are stored locally on this device.", color = Muted, fontSize = 13.sp)
-            Text("My itinerary", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(tr("My itinerary"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         if (itinerary.isEmpty()) item {
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
@@ -417,7 +424,7 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {
             Text(if (page == "Community & More" || page == "More") "More for your visit" else page, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Helpful information and community tools", color = Muted, fontSize = 13.sp)
+            Text(tr("Helpful information and community tools"), color = Muted, fontSize = 13.sp)
         }
         if (page == "Community & More" || page == "More") {
             item { HomeTile("Ghats & Riverfront", "Riverfront guide and safety notes", "गं") { setPage("Ghats & Riverfront") } }
@@ -427,13 +434,13 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
             item { HomeTile("About & data principles", "Sources, privacy and offline use", "i") { setPage("About & Data") } }
         } else if (page == "Community Contribution") {
             item {
-                Text("Contribute a correction or visitor tip", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Contribute a correction or visitor tip"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("Drafts are saved only on this device. They are not uploaded or visible to other visitors. Public publishing needs a free, moderated distribution process and is not enabled yet.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
             }
             item {
                 var expanded by remember { mutableStateOf(false) }
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-                    OutlinedTextField(value = type, onValueChange = {}, readOnly = true, label = { Text("Contribution type") },
+                    OutlinedTextField(value = type, onValueChange = {}, readOnly = true, label = { Text(tr("Contribution type")) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) }, modifier = Modifier.menuAnchor().fillMaxWidth())
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         listOf("Place correction", "Local visitor tip", "Accessibility update", "Historical reference").forEach { option ->
@@ -442,8 +449,8 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
                     }
                 }
             }
-            item { OutlinedTextField(title, setTitle, modifier = Modifier.fillMaxWidth(), label = { Text("Place or subject") }, singleLine = true) }
-            item { OutlinedTextField(details, setDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text("Details and source, if known") },
+            item { OutlinedTextField(title, setTitle, modifier = Modifier.fillMaxWidth(), label = { Text(tr("Place or subject")) }, singleLine = true) }
+            item { OutlinedTextField(details, setDetails, modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp), label = { Text(tr("Details and source, if known")) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)) }
             item {
                 Button(onClick = {
