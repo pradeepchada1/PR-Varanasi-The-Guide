@@ -34,7 +34,27 @@ import androidx.compose.ui.unit.sp
 
 private val LocalAppLanguage = androidx.compose.runtime.compositionLocalOf { "English" }
 private val appTranslations: Map<String, Map<String, String>> = {"हिन्दी":{"Home":"होम","Temples":"मंदिर","Explore":"खोजें","Journey":"मेरी यात्रा","More":"और","A free guide to Kashi":"काशी के लिए निःशुल्क मार्गदर्शिका","Discover sacred places":"पवित्र स्थलों की खोज करें","Explore the city":"शहर की खोज करें","Choose a starting point for your Kashi visit":"काशी यात्रा की शुरुआत यहाँ से करें","Temple directory":"मंदिर सूची","Ghats & Ganga riverfront":"घाट और गंगा तट","History & heritage":"इतिहास और विरासत","Explore map":"मानचित्र देखें","Plan your journey":"अपनी यात्रा बनाएँ","Visitor essentials":"यात्रियों के लिए ज़रूरी जानकारी","Information with care":"सत्यापित जानकारी","Search temples, ghats and places":"मंदिर, घाट और स्थान खोजें","Explore Kashi":"काशी घूमें","Search by name or detail":"नाम या जानकारी से खोजें","All":"सभी","Ghats":"घाट","View place details":"स्थान का विवरण देखें","Save":"सहेजें","Saved":"सहेजा गया","Add to journey":"यात्रा में जोड़ें","In journey":"यात्रा में शामिल","Mark as visited":"देखे गए के रूप में चिह्नित करें","Visited":"देख लिया","My Journey":"मेरी यात्रा","My itinerary":"मेरी यात्रा योजना","More for your visit":"आपकी यात्रा के लिए और जानकारी","Helpful information and community tools":"उपयोगी जानकारी और समुदाय सुविधाएँ","Community contribution":"समुदाय का योगदान","Contribute a correction or visitor tip":"सुधार या यात्री सुझाव दें","Contribution type":"योगदान का प्रकार","Place or subject":"स्थान या विषय","Details and source, if known":"विवरण और स्रोत, यदि ज्ञात हो","Save draft locally":"ड्राफ़्ट डिवाइस में सहेजें","Back to More":"वापस जाएँ","Open source":"स्रोत खोलें","Close":"बंद करें","Offline map package":"ऑफ़लाइन मानचित्र","Not available in this build yet":"इस संस्करण में अभी उपलब्ध नहीं"},"తెలుగు":{"Home":"హోమ్","Temples":"దేవాలయాలు","Explore":"అన్వేషణ","Journey":"నా ప్రయాణం","More":"మరిన్ని","A free guide to Kashi":"కాశీకి ఉచిత మార్గదర్శిని","Discover sacred places":"పవిత్ర స్థలాలను కనుగొనండి","Explore the city":"నగరాన్ని అన్వేషించండి","Choose a starting point for your Kashi visit":"మీ కాశీ యాత్రను ఇక్కడ ప్రారంభించండి","Temple directory":"దేవాలయాల జాబితా","Ghats & Ganga riverfront":"ఘాట్‌లు & గంగా తీరం","History & heritage":"చరిత్ర & వారసత్వం","Explore map":"మ్యాప్ చూడండి","Plan your journey":"మీ ప్రయాణాన్ని ప్లాన్ చేయండి","Visitor essentials":"ప్రయాణికులకు అవసరమైన సమాచారం","Information with care":"జాగ్రత్తగా ధృవీకరించిన సమాచారం","Search temples, ghats and places":"దేవాలయాలు, ఘాట్‌లు, ప్రదేశాలు వెతకండి","Explore Kashi":"కాశీని అన్వేషించండి","Search by name or detail":"పేరు లేదా వివరాలతో వెతకండి","All":"అన్నీ","Ghats":"ఘాట్‌లు","View place details":"ప్రదేశ వివరాలు చూడండి","Save":"సేవ్ చేయండి","Saved":"సేవ్ చేయబడింది","Add to journey":"ప్రయాణంలో చేర్చండి","In journey":"ప్రయాణంలో ఉంది","Mark as visited":"సందర్శించినట్లు గుర్తించండి","Visited":"సందర్శించారు","My Journey":"నా ప్రయాణం","My itinerary":"నా ప్రయాణ ప్రణాళిక","More for your visit":"మీ యాత్రకు మరింత సమాచారం","Helpful information and community tools":"ఉపయోగకరమైన సమాచారం మరియు కమ్యూనిటీ సాధనాలు","Community contribution":"కమ్యూనిటీ సహకారం","Contribute a correction or visitor tip":"సవరణ లేదా ప్రయాణికుల సూచన ఇవ్వండి","Contribution type":"సహకారం రకం","Place or subject":"ప్రదేశం లేదా విషయం","Details and source, if known":"వివరాలు మరియు మూలం, తెలిస్తే","Save draft locally":"డ్రాఫ్ట్‌ను పరికరంలో సేవ్ చేయండి","Back to More":"వెనక్కి వెళ్లండి","Open source":"మూలాన్ని తెరవండి","Close":"మూసివేయండి","Offline map package":"ఆఫ్‌లైన్ మ్యాప్","Not available in this build yet":"ఈ వెర్షన్‌లో ఇంకా అందుబాటులో లేదు"}}
-@Composable private fun tr(text: String): String = appTranslations[LocalAppLanguage.current]?.get(text) ?: text
+private val extraTranslations = mapOf(
+    "हिन्दी" to mapOf(
+        "NAMASTE  •  WELCOME TO KASHI" to "नमस्ते • काशी में आपका स्वागत है",
+        "Discover the\\nsoul of Varanasi." to "वाराणसी की आत्मा को जानें।",
+        "Sacred places, riverfront stories and practical guidance — thoughtfully brought together." to "पवित्र स्थल, घाटों की कथाएँ और उपयोगी यात्रा जानकारी।",
+        "Sources and checked dates are shown. Timings and facilities are not guessed." to "स्रोत और जाँच की तारीख दी गई है। समय और सुविधाओं का अनुमान नहीं लगाया गया है।",
+        "Free for everyone • No ads • No subscription • No account required" to "सभी के लिए निःशुल्क • विज्ञापन नहीं • सदस्यता नहीं • खाता आवश्यक नहीं",
+        "Starter directory • source-checked from government tourism listings" to "प्रारंभिक सूची • सरकारी पर्यटन स्रोतों से जाँची गई",
+        "No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review." to "इस प्रारंभिक सूची में कोई मेल नहीं मिला। स्रोतों की जाँच के बाद और मंदिर जोड़े जाएँगे।"
+    ),
+    "తెలుగు" to mapOf(
+        "NAMASTE  •  WELCOME TO KASHI" to "నమస్తే • కాశీకి స్వాగతం",
+        "Discover the\\nsoul of Varanasi." to "వారణాసి ఆత్మను అన్వేషించండి.",
+        "Sacred places, riverfront stories and practical guidance — thoughtfully brought together." to "పవిత్ర స్థలాలు, ఘాట్‌ల కథలు, ప్రయాణానికి ఉపయోగపడే సమాచారం — ఒకే చోట.",
+        "Sources and checked dates are shown. Timings and facilities are not guessed." to "మూలాలు, పరిశీలించిన తేదీలు చూపబడతాయి. సమయాలు, సౌకర్యాలు ఊహించి ఇవ్వబడవు.",
+        "Free for everyone • No ads • No subscription • No account required" to "అందరికీ ఉచితం • ప్రకటనలు లేవు • చందా లేదు • ఖాతా అవసరం లేదు",
+        "Starter directory • source-checked from government tourism listings" to "ప్రారంభ జాబితా • ప్రభుత్వ పర్యాటక వనరులతో పరిశీలించబడింది",
+        "No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review." to "ప్రస్తుత ప్రారంభ జాబితాలో సరిపోలే సమాచారం లేదు. మూలాలను పరిశీలించిన తర్వాత మరిన్ని దేవాలయాలు చేర్చబడతాయి."
+    )
+)
+@Composable private fun tr(text: String): String = extraTranslations[LocalAppLanguage.current]?.get(text) ?: appTranslations[LocalAppLanguage.current]?.get(text) ?: text
 
 private val Saffron = Color(0xFFB85C24)
 private val Ink = Color(0xFF27243A)
@@ -205,9 +225,9 @@ private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: Stri
                     Modifier.background(Brush.linearGradient(listOf(Color(0xFF4C345F), Color(0xFF80503F), Color(0xFFBD784D)))).padding(22.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("NAMASTE  •  WELCOME TO KASHI", color = Color.White.copy(alpha = .88f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text("Discover the\nsoul of Varanasi.", color = Color.White, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
-                    Text("Sacred places, riverfront stories and practical guidance — thoughtfully brought together.", color = Color.White.copy(alpha = .92f), fontSize = 13.sp, lineHeight = 19.sp)
+                    Text(tr("NAMASTE  •  WELCOME TO KASHI"), color = Color.White.copy(alpha = .88f), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(tr("Discover the\nsoul of Varanasi."), color = Color.White, fontSize = 31.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Sacred places, riverfront stories and practical guidance — thoughtfully brought together."), color = Color.White.copy(alpha = .92f), fontSize = 13.sp, lineHeight = 19.sp)
                     OutlinedTextField(
                         value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(),
                         placeholder = { Text("Search temples, ghats and places", fontSize = 12.sp) },
@@ -256,12 +276,12 @@ private fun HomeScreen(modifier: Modifier, onOpen: (String) -> Unit, query: Stri
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(tr("Information with care"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text("Sources and checked dates are shown. Timings and facilities are not guessed.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+                        Text(tr("Sources and checked dates are shown. Timings and facilities are not guessed."), color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
                     }
                 }
             }
         }
-        item { Text("Free for everyone • No ads • No subscription • No account required", color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
+        item { Text(tr("Free for everyone • No ads • No subscription • No account required"), color = Muted, fontSize = 10.sp, modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center) }
     }
 }
 
@@ -309,7 +329,7 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(tr("Discover sacred places"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Starter directory • source-checked from government tourism listings", color = Muted, fontSize = 12.sp)
+            Text(tr("Starter directory • source-checked from government tourism listings"), color = Muted, fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedTextField(query, onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text(tr("Search by name or detail")) },
                 leadingIcon = { Icon(Icons.Default.Search, null) }, singleLine = true)
@@ -322,7 +342,7 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
         item { Text("${visiblePlaces.size} listed places", color = Saffron, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
         if (visiblePlaces.isEmpty()) item {
             Surface(color = Color.White, shape = RoundedCornerShape(16.dp)) {
-                Text("No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review.", Modifier.padding(18.dp), color = Muted, fontSize = 13.sp)
+                Text(tr("No matching records in the current starter catalogue. More temples, including smaller neighbourhood shrines, will be added after source review."), Modifier.padding(18.dp), color = Muted, fontSize = 13.sp)
             }
         }
         items(visiblePlaces, key = { it.id }) { place ->
