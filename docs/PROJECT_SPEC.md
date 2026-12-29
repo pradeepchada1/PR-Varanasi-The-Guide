@@ -13,6 +13,14 @@ Varanasi - The Guide: a free, offline-first Android companion for pilgrims and v
 - No recurring or one-time spending by the user without explicit approval. Replace paid dependencies with free/offline alternatives or omit them.
 - No instant public community sync promise without a sustainable, zero-cost moderated publishing path.
 
+## National transportation module
+- India-wide transport guide, separate from the Varanasi city map.
+- Coverage: Indian Railways, state/intercity buses, domestic aviation, metro/urban rail and local transport.
+- Offline: general travel guidance, terminology, station/airport/metro planning basics and safety advice.
+- Online: link to official operator services for live status, current schedules, fares, availability and booking.
+- No paid live-data API or recurring hosting. Do not present live information as cached/offline data.
+- Operator directories and links require periodic source review; route, fare and timetable datasets are not yet included.
+
 ## Navigation
 1. Home
 2. Temples
@@ -57,8 +65,11 @@ Varanasi - The Guide: a free, offline-first Android companion for pilgrims and v
 - [x] Ghats, heritage, visitor essentials and privacy/data-principle information screens.
 - [ ] Expand the initial sourced temple/ghat set into comprehensive coverage, including neighbourhood shrines and additional faith traditions; add sourced heritage/visitor-service records.
 - [ ] Translate content and UI into the selected Indian languages; the current selector only stores a preference.
-- [ ] Downloadable offline vector map package and local routing data.
-- [ ] MapLibre integration after a compliant zero-cost data packaging method is validated.
+- [ ] Downloadable offline vector map package for the full Varanasi urban area; renderer, package format, size and licence still require validation.
+- [ ] Verified place coordinates and map markers; no guessed pins.
+- [ ] Offline pedestrian routing graph and route engine; separate from map rendering and not yet included.
+- [x] India-wide transport guide screen with offline travel guidance and official online operator links; live schedules/fares/availability are not embedded.
+- [ ] Select and integrate a compliant offline vector renderer/package format after compatibility and licence validation; do not add map claims until a real map package is bundled or downloaded and tested.
 - [ ] Moderated public contribution distribution; no backend or public sync is enabled.
 - [ ] Automated tests, Android Gradle build and device testing.
 
