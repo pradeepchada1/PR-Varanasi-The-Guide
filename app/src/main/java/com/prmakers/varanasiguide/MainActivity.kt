@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 
 
 private val LocalAppLanguage = androidx.compose.runtime.compositionLocalOf { "English" }
-private val appTranslations: Map<String, Map<String, String>> = {"हिन्दी":{"Home":"होम","Temples":"मंदिर","Explore":"खोजें","Journey":"मेरी यात्रा","More":"और","A free guide to Kashi":"काशी के लिए निःशुल्क मार्गदर्शिका","Discover sacred places":"पवित्र स्थलों की खोज करें","Explore the city":"शहर की खोज करें","Choose a starting point for your Kashi visit":"काशी यात्रा की शुरुआत यहाँ से करें","Temple directory":"मंदिर सूची","Ghats & Ganga riverfront":"घाट और गंगा तट","History & heritage":"इतिहास और विरासत","Explore map":"मानचित्र देखें","Plan your journey":"अपनी यात्रा बनाएँ","Visitor essentials":"यात्रियों के लिए ज़रूरी जानकारी","Information with care":"सत्यापित जानकारी","Search temples, ghats and places":"मंदिर, घाट और स्थान खोजें","Explore Kashi":"काशी घूमें","Search by name or detail":"नाम या जानकारी से खोजें","All":"सभी","Ghats":"घाट","View place details":"स्थान का विवरण देखें","Save":"सहेजें","Saved":"सहेजा गया","Add to journey":"यात्रा में जोड़ें","In journey":"यात्रा में शामिल","Mark as visited":"देखे गए के रूप में चिह्नित करें","Visited":"देख लिया","My Journey":"मेरी यात्रा","My itinerary":"मेरी यात्रा योजना","More for your visit":"आपकी यात्रा के लिए और जानकारी","Helpful information and community tools":"उपयोगी जानकारी और समुदाय सुविधाएँ","Community contribution":"समुदाय का योगदान","Contribute a correction or visitor tip":"सुधार या यात्री सुझाव दें","Contribution type":"योगदान का प्रकार","Place or subject":"स्थान या विषय","Details and source, if known":"विवरण और स्रोत, यदि ज्ञात हो","Save draft locally":"ड्राफ़्ट डिवाइस में सहेजें","Back to More":"वापस जाएँ","Open source":"स्रोत खोलें","Close":"बंद करें","Offline map package":"ऑफ़लाइन मानचित्र","Not available in this build yet":"इस संस्करण में अभी उपलब्ध नहीं"},"తెలుగు":{"Home":"హోమ్","Temples":"దేవాలయాలు","Explore":"అన్వేషణ","Journey":"నా ప్రయాణం","More":"మరిన్ని","A free guide to Kashi":"కాశీకి ఉచిత మార్గదర్శిని","Discover sacred places":"పవిత్ర స్థలాలను కనుగొనండి","Explore the city":"నగరాన్ని అన్వేషించండి","Choose a starting point for your Kashi visit":"మీ కాశీ యాత్రను ఇక్కడ ప్రారంభించండి","Temple directory":"దేవాలయాల జాబితా","Ghats & Ganga riverfront":"ఘాట్‌లు & గంగా తీరం","History & heritage":"చరిత్ర & వారసత్వం","Explore map":"మ్యాప్ చూడండి","Plan your journey":"మీ ప్రయాణాన్ని ప్లాన్ చేయండి","Visitor essentials":"ప్రయాణికులకు అవసరమైన సమాచారం","Information with care":"జాగ్రత్తగా ధృవీకరించిన సమాచారం","Search temples, ghats and places":"దేవాలయాలు, ఘాట్‌లు, ప్రదేశాలు వెతకండి","Explore Kashi":"కాశీని అన్వేషించండి","Search by name or detail":"పేరు లేదా వివరాలతో వెతకండి","All":"అన్నీ","Ghats":"ఘాట్‌లు","View place details":"ప్రదేశ వివరాలు చూడండి","Save":"సేవ్ చేయండి","Saved":"సేవ్ చేయబడింది","Add to journey":"ప్రయాణంలో చేర్చండి","In journey":"ప్రయాణంలో ఉంది","Mark as visited":"సందర్శించినట్లు గుర్తించండి","Visited":"సందర్శించారు","My Journey":"నా ప్రయాణం","My itinerary":"నా ప్రయాణ ప్రణాళిక","More for your visit":"మీ యాత్రకు మరింత సమాచారం","Helpful information and community tools":"ఉపయోగకరమైన సమాచారం మరియు కమ్యూనిటీ సాధనాలు","Community contribution":"కమ్యూనిటీ సహకారం","Contribute a correction or visitor tip":"సవరణ లేదా ప్రయాణికుల సూచన ఇవ్వండి","Contribution type":"సహకారం రకం","Place or subject":"ప్రదేశం లేదా విషయం","Details and source, if known":"వివరాలు మరియు మూలం, తెలిస్తే","Save draft locally":"డ్రాఫ్ట్‌ను పరికరంలో సేవ్ చేయండి","Back to More":"వెనక్కి వెళ్లండి","Open source":"మూలాన్ని తెరవండి","Close":"మూసివేయండి","Offline map package":"ఆఫ్‌లైన్ మ్యాప్","Not available in this build yet":"ఈ వెర్షన్‌లో ఇంకా అందుబాటులో లేదు"}}
+private val appTranslations: Map<String, Map<String, String>> = emptyMap()
 private val extraTranslations = mapOf(
     "हिन्दी" to mapOf(
         "NAMASTE  •  WELCOME TO KASHI" to "नमस्ते • काशी में आपका स्वागत है",
@@ -156,7 +156,7 @@ private fun VaranasiGuideApp() {
             "Temples" -> Tab.TEMPLES
             "Explore Map" -> Tab.MAP
             "My Journey" -> Tab.JOURNEY
-            "Community & More", "Community Contribution", "Visitor Essentials", "Ghats & Riverfront", "History & Heritage", "About & Data" -> Tab.MORE
+            "Community & More", "Community Contribution", "Visitor Essentials", "Ghats & Riverfront", "History & Heritage", "About & Data", "India Transport" -> Tab.MORE
             else -> tab
         }
     }
@@ -449,9 +449,13 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
         if (page == "Community & More" || page == "More") {
             item { HomeTile("Ghats & Riverfront", "Riverfront guide and safety notes", "गं") { setPage("Ghats & Riverfront") } }
             item { HomeTile("History & Heritage", "Historical and cultural references", "इत") { setPage("History & Heritage") } }
+            item { HomeTile("India-wide Transport", "Rail, buses, flights, metro and local travel", "↗") { setPage("India Transport") } }
             item { HomeTile("Visitor Essentials", "Food, stays, transport and services", "＋") { setPage("Visitor Essentials") } }
             item { HomeTile("Community contribution", "Prepare a correction or local tip", "♡") { setPage("Community Contribution") } }
             item { HomeTile("About & data principles", "Sources, privacy and offline use", "i") { setPage("About & Data") } }
+        } else if (page == "India Transport") {
+            item { IndiaTransportScreen() }
+            item { OutlinedButton(onClick = { setPage("Community & More") }, modifier = Modifier.fillMaxWidth()) { Text("Back to More") } }
         } else if (page == "Community Contribution") {
             item {
                 Text(tr("Contribute a correction or visitor tip"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -512,6 +516,36 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
             }
             item { OutlinedButton(onClick = { setPage("Community & More"); setNotice(null) }, modifier = Modifier.fillMaxWidth()) { Text("Back to More") } }
         }
+    }
+}
+
+
+@Composable
+private fun IndiaTransportScreen() {
+    val uriHandler = LocalUriHandler.current
+    val sections = listOf(
+        Triple("Railways", "Offline: understand train classes, reservation terms, station facilities and journey planning. Online: check live running status, timetable, fares and seat availability through official services.", listOf("IRCTC booking" to "https://www.irctc.co.in/", "NTES train enquiry" to "https://enquiry.indianrail.gov.in/", "Indian Railways" to "https://indianrailways.gov.in/")),
+        Triple("State and intercity buses", "Offline: learn how to identify state transport operators, bus stands, ordinary/express/AC services and safe boarding practices. Routes, fares and seat availability change; confirm online or at the operator counter.", listOf("UPSRTC" to "https://www.upsrtconline.co.in/", "APSRTC" to "https://www.apsrtconline.in/", "TGSRTC" to "https://www.tgsrtcbus.in/", "KSRTC" to "https://ksrtc.in/", "MSRTC" to "https://msrtc.maharashtra.gov.in/")),
+        Triple("Domestic flights", "Offline: airport check-in guidance, baggage preparation, identification and transfer basics. Flight status, fares, schedules and terminal changes require current airline/airport information.", listOf("Airports Authority of India" to "https://www.aai.aero/", "Air India" to "https://www.airindia.com/", "IndiGo" to "https://www.goindigo.in/", "Air India Express" to "https://www.airindiaexpress.com/")),
+        Triple("Metro and urban rail", "Offline: understand route maps, interchange planning, smart-card/token basics and station etiquette. Service hours, disruptions and fares must be checked with the local operator.", listOf("Delhi Metro (DMRC)" to "https://www.delhimetrorail.com/", "UP Metro (UPMRC)" to "https://www.lmrcl.com/", "Bengaluru Metro (BMRCL)" to "https://english.bmrc.co.in/", "Chennai Metro" to "https://chennaimetrorail.org/", "Hyderabad Metro" to "https://www.ltmetro.com/")),
+        Triple("Local transport and safety", "Offline: compare city buses, auto-rickshaws, e-rickshaws and taxis; agree on the fare or use the meter/app before departure, confirm the destination, use marked pickup points and keep valuables secure. Local rules and availability vary by city.", listOf("Ministry of Road Transport and Highways" to "https://morth.nic.in/"))
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Travel across India", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("A national transport guide: practical basics remain available offline. These links open official operator or government services when internet is available.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        sections.forEach { (heading, guidance, links) ->
+            Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(heading, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    Text(guidance, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                    Text("Official services (internet required)", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    links.forEach { (label, url) ->
+                        Text("↗  $label", color = Saffron, fontSize = 12.sp, modifier = Modifier.clickable { uriHandler.openUri(url) })
+                    }
+                }
+            }
+        }
+        Text("Important: this first transport guide does not contain live timetables, route coverage, fares, seat availability or booking inside the app. Verify these directly with the linked operator before travel. Operator links and coverage should be rechecked before release.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
