@@ -10,10 +10,10 @@ The app is an interactive foundation, not yet a completed city-data product.
 - Ghats, heritage, visitor essentials and privacy/data-principle screens.
 - Offline map status and OpenStreetMap attribution guidance.
 
-## Not yet included
+## Added in the current implementation\n- India-wide transport guide entry under More: railways, state/intercity buses, domestic flights, metro/urban rail and local transport.\n- Practical guidance is static and available offline; official operator/government links open when internet is available.\n- This is a guide, not a live transport-data integration: current fares, running status, schedules, availability and booking are not displayed in-app.\n\n## Not yet included
 - No temple or ghat records are marked verified until source metadata is supplied.
 - Language selection stores a preference; it does not yet translate every screen.
-- No map tiles, downloadable map archive, geocoder or offline routing graph are included.
+- No map tiles, downloadable map archive, geocoder or offline routing graph are included; the map screen remains a status/roadmap screen, not a working map.
 - No live data, backend, account system or public community sync is enabled.
 
 ## Next engineering gates
