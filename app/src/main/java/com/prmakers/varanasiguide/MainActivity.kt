@@ -975,6 +975,17 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
 @Composable
 private fun IndiaTransportScreen() {
     val uriHandler = LocalUriHandler.current
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("varanasi_guide_local", Context.MODE_PRIVATE) }
+    val savedTravelNotes = remember {
+        mutableStateListOf<String>().apply {
+            addAll(prefs.getStringSet("india_transport_notes", emptySet()) ?: emptySet())
+        }
+    }
+    var travelFrom by remember { mutableStateOf("") }
+    var travelTo by remember { mutableStateOf("") }
+    var travelMode by remember { mutableStateOf("Train") }
+    var travelNote by remember { mutableStateOf("") }
     val transportCards = listOf(
         Triple("Indian Railways", "Offline guide: train classes, reservation terms, station facilities, interchange planning and safe boarding. Online: live running status, current timetable, fares, seat availability and booking.", listOf(
             "IRCTC ticket booking" to "https://www.irctc.co.in/",
@@ -1041,6 +1052,52 @@ private fun IndiaTransportScreen() {
             Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Offline vs live information", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 Text("Offline: travel terminology, planning checklists, interchange tips and safety guidance. Online: live train/flight status, route changes, schedules, fares, seat availability and bookings. This app does not sell tickets.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+        Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("My offline travel notes", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text("Save your own origin, destination and travel reminders on this device. These are notes, not confirmed schedules or bookings.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                OutlinedTextField(travelFrom, { travelFrom = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("From") })
+                OutlinedTextField(travelTo, { travelTo = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("To") })
+                OutlinedTextField(travelMode, { travelMode = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Transport mode") })
+                OutlinedTextField(travelNote, { travelNote = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Travel note (optional)") }, minLines = 2)
+                Button(
+                    onClick = {
+                        val item = JSONObject()
+                            .put("from", travelFrom.trim())
+                            .put("to", travelTo.trim())
+                            .put("mode", travelMode.trim().ifBlank { "Other" })
+                            .put("note", travelNote.trim())
+                            .toString()
+                        savedTravelNotes.add(0, item)
+                        prefs.edit().putStringSet("india_transport_notes", savedTravelNotes.toSet()).apply()
+                        travelFrom = ""
+                        travelTo = ""
+                        travelNote = ""
+                    },
+                    enabled = travelFrom.isNotBlank() && travelTo.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Save travel note offline") }
+                if (savedTravelNotes.isNotEmpty()) {
+                    Divider(color = Color(0xFFEAE4DF))
+                    Text("Saved notes", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                    savedTravelNotes.toList().forEach { raw ->
+                        val entry = runCatching { JSONObject(raw) }.getOrNull()
+                        if (entry != null) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(entry.optString("from") + " → " + entry.optString("to"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(entry.optString("mode") + if (entry.optString("note").isBlank()) "" else " • " + entry.optString("note"), color = Muted, fontSize = 10.sp)
+                                }
+                                TextButton(onClick = {
+                                    savedTravelNotes.remove(raw)
+                                    prefs.edit().putStringSet("india_transport_notes", savedTravelNotes.toSet()).apply()
+                                }) { Text("Delete", color = Saffron, fontSize = 10.sp) }
+                            }
+                        }
+                    }
+                }
             }
         }
         transportCards.forEach { (heading, guidance, links) ->
