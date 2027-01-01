@@ -842,7 +842,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
             ) { Text(if (calculatingRoute) "Calculating…" else "Find offline walking route") }
             routeSummary?.let { Text(it, color = Saffron, fontSize = 10.sp, lineHeight = 14.sp) }
             AndroidView(factory = { mapView }, modifier = Modifier.weight(1f).fillMaxWidth())
-            Text("Map and place data © OpenStreetMap contributors • ODbL 1.0 • Coverage envelope is not a legal boundary. Walking preview is not turn-by-turn guidance.", color = Muted, fontSize = 9.sp)
+            Text("Map and place data © OpenStreetMap contributors • ODbL 1.0. OSM places may be incomplete or misplaced; coverage envelope is not a legal boundary. Walking preview is not turn-by-turn or accessibility guidance.", color = Muted, fontSize = 9.sp)
         } else {
             Surface(
                 color = Color.White, shape = RoundedCornerShape(22.dp),
