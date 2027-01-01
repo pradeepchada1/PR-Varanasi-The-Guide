@@ -97,15 +97,6 @@ def main():
         used.update(r for r in refs if r in nodes)
     ordered_ids = sorted(used)
     index = {node_id: i for i, node_id in enumerate(ordered_ids)}
-    graph_nodes = [[round(nodes[n][0] * 1_000_000), round(nodes[n][1] * 1_000_000)] for n in ordered_ids]
-    graph_ways = []
-    for refs, tags in ways:
-        path = [index[r] for r in refs if r in index]
-        if len(path) >= 2:
-            item = dict(tags)
-            item["n"] = path
-            graph_ways.append(item)
-
     directed_edges = []
     for refs, tags in ways:
         path = [index[r] for r in refs if r in index]
