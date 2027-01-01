@@ -754,7 +754,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                     setCenter(routePoints.first())
                     setZoomLevel(15.toByte())
                 } else {
-                    setCenter(LatLong(25.3176, 82.9739))
+                    setCenter(LatLong(25.3734, 82.9329))
                     setZoomLevel(13.toByte())
                 }
             }
