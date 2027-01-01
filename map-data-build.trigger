@@ -1,1 +1,1 @@
-Run the validated offline-data builder and generate the Varanasi map package.
+Run the map and offline POI/walking graph build after parser hardening.
