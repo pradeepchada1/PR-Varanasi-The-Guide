@@ -5,6 +5,7 @@ import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
 import android.os.Environment
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -44,6 +45,8 @@ import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView as MapsforgeMapView
 import org.mapsforge.map.layer.renderer.TileRendererLayer
+import org.mapsforge.map.layer.overlay.Marker
+import org.json.JSONObject
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.internal.MapsforgeThemes
 
@@ -172,6 +175,7 @@ private val Muted = Color(0xFF716C7D)
 private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MAP("Explore"), JOURNEY("Journey"), MORE("More") }
 private val categories = listOf("All", "Temples", "Ghats")
 private val languages = listOf("English", "हिन्दी", "తెలుగు")
+private data class OfflinePlace(val name: String, val latitude: Double, val longitude: Double, val category: String)
 private data class GuidePlace(
     val id: String, val name: String, val category: String, val summary: String,
     val sourceLabel: String, val sourceUrl: String, val checked: String = "2026-12-28"
@@ -504,9 +508,32 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
 @Composable
 private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    val mapFile = remember { File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "varanasi-city.map") }
+    val mapDirectory = remember { context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir }
+    val mapFile = remember { File(mapDirectory, "varanasi-city.map") }
+    val placesFile = remember { File(mapDirectory, "varanasi-places.json") }
     var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
+    var places by remember { mutableStateOf(emptyList<OfflinePlace>()) }
+    var placeQuery by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
+
+    fun refreshOfflineFiles() {
+        hasMap = mapFile.exists() && mapFile.length() > 0L
+        places = runCatching {
+            if (!placesFile.exists()) emptyList() else {
+                val array = JSONObject(placesFile.readText()).getJSONArray("places")
+                (0 until array.length()).mapNotNull { i ->
+                    val item = array.getJSONObject(i)
+                    OfflinePlace(
+                        item.optString("name"),
+                        item.optDouble("lat", Double.NaN),
+                        item.optDouble("lon", Double.NaN),
+                        item.optString("category")
+                    ).takeIf { it.name.isNotBlank() && it.latitude.isFinite() && it.longitude.isFinite() }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -514,12 +541,13 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                     FileOutputStream(mapFile).use { output -> input.copyTo(output) }
                 } ?: error("Unable to read the selected file")
             }.onSuccess {
-                hasMap = mapFile.exists() && mapFile.length() > 0L
+                refreshOfflineFiles()
                 message = if (hasMap) "Offline map imported. You can now explore without internet." else "The selected file was empty."
             }.onFailure { message = "Could not import map: ${it.localizedMessage ?: "unknown error"}" }
         }
     }
-    val mapView = remember(hasMap) {
+
+    val mapView = remember(hasMap, places) {
         if (!hasMap) null else runCatching {
             MapsforgeMapView(context).apply {
                 setBuiltInZoomControls(true)
@@ -533,6 +561,17 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                 layer.setXmlRenderTheme(MapsforgeThemes.DEFAULT)
                 layer.setTextScale(1.15f)
                 layerManager.layers.add(layer)
+                val markerCategories = setOf("place_of_worship", "attraction", "museum", "viewpoint", "historic", "station", "bus_station")
+                val markerDrawable = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(android.graphics.Color.rgb(184, 92, 36))
+                    setStroke(2, android.graphics.Color.WHITE)
+                    setSize(22, 22)
+                }
+                places.asSequence().filter { it.category in markerCategories }.take(250).forEach { place ->
+                    val bitmap = AndroidGraphicFactory.convertToBitmap(markerDrawable)
+                    layerManager.layers.add(Marker(LatLong(place.latitude, place.longitude), bitmap, -bitmap.width / 2, -bitmap.height))
+                }
                 setCenter(LatLong(25.3176, 82.9739))
                 setZoomLevel(13.toByte())
             }
@@ -544,12 +583,40 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     DisposableEffect(mapView) {
         onDispose { mapView?.destroyAll() }
     }
-    Column(modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+    val filteredPlaces = remember(places, placeQuery) {
+        if (placeQuery.isBlank()) emptyList()
+        else places.filter { it.name.contains(placeQuery.trim(), ignoreCase = true) }.take(12)
+    }
+
+    Column(modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(tr("Explore Varanasi"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Offline vector map • no map tiles or paid map API", color = Muted, fontSize = 11.sp)
+        Text("Offline vector map • place search and markers use downloaded OSM data", color = Muted, fontSize = 11.sp)
         if (mapView != null) {
+            OutlinedTextField(
+                value = placeQuery, onValueChange = { placeQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Search offline places") },
+                placeholder = { Text("Temple, ghat, station or service") }
+            )
+            if (filteredPlaces.isNotEmpty()) {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 132.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    items(filteredPlaces) { place ->
+                        Text(
+                            "${place.name}  •  ${place.category}",
+                            color = Ink, fontSize = 12.sp,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                mapView.setCenter(LatLong(place.latitude, place.longitude))
+                                mapView.setZoomLevel(17.toByte())
+                                placeQuery = place.name
+                            }.padding(vertical = 6.dp, horizontal = 4.dp)
+                        )
+                    }
+                }
+            }
             AndroidView(factory = { mapView }, modifier = Modifier.weight(1f).fillMaxWidth())
-            Text("Map data © OpenStreetMap contributors • ODbL 1.0 • Coverage is an urban envelope, not a legal boundary.", color = Muted, fontSize = 10.sp)
+            Text("Map and place data © OpenStreetMap contributors • ODbL 1.0 • Coverage envelope is not a legal boundary.", color = Muted, fontSize = 9.sp)
         } else {
             Surface(
                 color = Color.White, shape = RoundedCornerShape(22.dp),
@@ -561,30 +628,37 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Text("Your offline Varanasi map", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (hasMap) "Map file found. Reopen this screen to retry rendering." else "Download the Varanasi map package when it is published, or import a compatible Mapsforge .map file.",
+                        if (hasMap) "Map file found. Reopen Explore to retry rendering." else "Download the city map, searchable place records and walking graph when the package is published, or import a compatible Mapsforge .map file.",
                         color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                     )
                     Spacer(Modifier.height(12.dp))
                     Button(onClick = {
                         runCatching {
-                            mapFile.delete()
-                            val request = DownloadManager.Request(Uri.parse("https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map"))
-                                .setTitle("Varanasi offline map")
-                                .setDescription("Downloading the offline OpenStreetMap vector package")
-                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "varanasi-city.map")
                             val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                            manager.enqueue(request)
-                            message = "Download started. When it finishes, tap Check map to open it."
+                            val assets = listOf(
+                                "varanasi-city.map" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map",
+                                "varanasi-places.json" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-places.json",
+                                "varanasi-walking-graph.json.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.json.gz"
+                            )
+                            assets.forEach { (fileName, url) ->
+                                File(mapDirectory, fileName).delete()
+                                val request = DownloadManager.Request(Uri.parse(url))
+                                    .setTitle("Varanasi offline data")
+                                    .setDescription("Downloading $fileName")
+                                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                    .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
+                                manager.enqueue(request)
+                            }
+                            message = "Map, place search and walking data downloads started. After all downloads finish, tap Check files."
                         }.onFailure { message = "Could not start download: ${it.localizedMessage ?: "unknown error"}" }
-                    }) { Text("Download Varanasi map") }
-                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import another .map file") }
+                    }) { Text("Download offline city package") }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import a Mapsforge .map file") }
                 }
             }
         }
-        message?.let { Text(it, color = Saffron, fontSize = 11.sp) }
+        message?.let { Text(it, color = Saffron, fontSize = 10.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { hasMap = mapFile.exists() && mapFile.length() > 0L; message = if (hasMap) "Map file detected." else "No Varanasi map package is installed yet." }, modifier = Modifier.weight(1f)) { Text("Check map") }
+            OutlinedButton(onClick = { refreshOfflineFiles(); message = if (hasMap) "Map detected • ${places.size} offline places loaded." else "Map package is not installed yet." }, modifier = Modifier.weight(1f)) { Text("Check files") }
             Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.weight(1f)) { Text("Visitor essentials") }
         }
     }
