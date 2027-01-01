@@ -95,7 +95,7 @@ jobs:
         run: |
           osmium cat varanasi.osm.pbf --output=varanasi.osm
           python3 scripts/build_offline_data.py varanasi.osm \
-            --graph varanasi-walking-graph.json.gz \
+            --graph varanasi-walking-graph.bin.gz \
             --places varanasi-places.json
           ls -lh varanasi-walking-graph.json.gz varanasi-places.json
 
