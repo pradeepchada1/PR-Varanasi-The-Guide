@@ -1,6 +1,10 @@
 package com.prmakers.varanasiguide
 
+import android.app.Application
+import android.app.DownloadManager
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -8,6 +12,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.graphics.Brush
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -26,10 +32,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.io.File
+import java.io.FileOutputStream
+import org.mapsforge.core.model.LatLong
+import org.mapsforge.map.android.graphics.AndroidGraphicFactory
+import org.mapsforge.map.android.util.AndroidUtil
+import org.mapsforge.map.android.view.MapView as MapsforgeMapView
+import org.mapsforge.map.layer.renderer.TileRendererLayer
+import org.mapsforge.map.reader.MapFile
+import org.mapsforge.map.rendertheme.internal.MapsforgeThemes
 
 
 private val LocalAppLanguage = androidx.compose.runtime.compositionLocalOf { "English" }
@@ -213,6 +229,7 @@ private val starterPlaces = listOf(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AndroidGraphicFactory.createInstance(application)
         setContent { VaranasiGuideApp() }
     }
 }
@@ -486,22 +503,79 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
 
 @Composable
 private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(tr("Explore Varanasi"), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("A map experience is being prepared for offline visitors.", color = Muted, fontSize = 12.sp)
-        Surface(color = Color.White, shape = RoundedCornerShape(24.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(78.dp).background(Lavender, CircleShape), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(42.dp))
+    val context = LocalContext.current
+    val mapFile = remember { File(context.filesDir, "varanasi-city.map") }
+    var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    FileOutputStream(mapFile).use { output -> input.copyTo(output) }
+                } ?: error("Unable to read the selected file")
+            }.onSuccess {
+                hasMap = mapFile.exists() && mapFile.length() > 0L
+                message = if (hasMap) "Offline map imported. You can now explore without internet." else "The selected file was empty."
+            }.onFailure { message = "Could not import map: ${it.localizedMessage ?: "unknown error"}" }
+        }
+    }
+    val mapView = remember(hasMap) {
+        if (!hasMap) null else runCatching {
+            MapsforgeMapView(context).apply {
+                setBuiltInZoomControls(true)
+                mapScaleBar.isVisible = true
+                val cache = AndroidUtil.createTileCache(
+                    context, "varanasi-map-cache",
+                    model.displayModel.tileSize, 1f, model.frameBufferModel.overdrawFactor
+                )
+                val store = MapFile(mapFile)
+                val layer = TileRendererLayer(cache, store, model.mapViewPosition, AndroidGraphicFactory.INSTANCE)
+                layer.setXmlRenderTheme(MapsforgeThemes.DEFAULT)
+                layer.setTextScale(1.15f)
+                layer.setDisplayModel(model.displayModel)
+                layer.setMapDataStore(store)
+                layerManager.layers.add(layer)
+                setCenter(LatLong(25.3176, 82.9739))
+                setZoomLevel(13.toByte())
+            }
+        }.getOrElse {
+            message = "Map file could not be opened: ${it.localizedMessage ?: "unsupported or damaged file"}"
+            null
+        }
+    }
+    DisposableEffect(mapView) {
+        onDispose { mapView?.destroyAll() }
+    }
+    Column(modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(tr("Explore Varanasi"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("Offline vector map • no map tiles or paid map API", color = Muted, fontSize = 11.sp)
+        if (mapView != null) {
+            AndroidView(factory = { mapView }, modifier = Modifier.weight(1f).fillMaxWidth())
+            Text("Map data © OpenStreetMap contributors • ODbL 1.0", color = Muted, fontSize = 10.sp)
+        } else {
+            Surface(
+                color = Color.White, shape = RoundedCornerShape(22.dp),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)),
+                modifier = Modifier.weight(1f).fillMaxWidth()
+            ) {
+                Column(Modifier.fillMaxSize().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    Icon(Icons.Default.Map, null, tint = Saffron, modifier = Modifier.size(54.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("Your offline Varanasi map", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (hasMap) "Map file found. Reopen this screen to retry rendering." else "Download the Varanasi map package when it is published, or import a compatible Mapsforge .map file.",
+                        color = Muted, fontSize = 12.sp, lineHeight = 18.sp
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import offline map file") }
                 }
-                Text(tr("Offline map package"), color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(tr("Not available in this build yet"), color = Saffron, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("The current app does not include map tiles, place pins, current-location display or walking directions. We will only add a map after packaging properly licensed data and local routing information.", color = Muted, fontSize = 12.sp, lineHeight = 19.sp)
-                Divider(color = Color(0xFFEAE4DF))
-                Text("OpenStreetMap attribution and licence requirements will be respected. Public tile servers will not be bulk-downloaded.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
             }
         }
-        Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.fillMaxWidth()) { Text("Visitor essentials") }
+        message?.let { Text(it, color = Saffron, fontSize = 11.sp) }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { hasMap = mapFile.exists() && mapFile.length() > 0L; message = if (hasMap) "Map file detected." else "No Varanasi map package is installed yet." }, modifier = Modifier.weight(1f)) { Text("Check map") }
+            Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.weight(1f)) { Text("Visitor essentials") }
+        }
     }
 }
 
