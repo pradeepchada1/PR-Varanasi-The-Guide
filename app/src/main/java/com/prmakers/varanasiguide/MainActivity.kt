@@ -692,16 +692,21 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                 "varanasi-places.json" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-places.json",
                 "varanasi-walking-graph.bin.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.bin.gz"
             )
+            var queued = 0
             assets.forEach { (fileName, url) ->
-                File(mapDirectory, fileName).delete()
-                val request = DownloadManager.Request(Uri.parse(url))
-                    .setTitle("Varanasi offline data")
-                    .setDescription("Downloading $fileName")
-                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
-                manager.enqueue(request)
+                val destination = File(mapDirectory, fileName)
+                if (!destination.exists() || destination.length() == 0L) {
+                    destination.delete()
+                    val request = DownloadManager.Request(Uri.parse(url))
+                        .setTitle("Varanasi offline data")
+                        .setDescription("Downloading $fileName")
+                        .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                        .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
+                    manager.enqueue(request)
+                    queued++
+                }
             }
-            message = "Map, place search and walking data downloads started. After all downloads finish, tap Check files."
+            message = if (queued == 0) "All offline data files are already present." else "Started $queued missing file download(s). After they finish, tap Check files."
         }.onFailure { message = "Could not start download: ${it.localizedMessage ?: "unknown error"}" }
     }
 
@@ -776,7 +781,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         Text(tr("Explore Varanasi"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Offline vector map • place search and markers use downloaded OSM data", color = Muted, fontSize = 11.sp)
         if (mapView != null) {
-            TextButton(onClick = { startOfflinePackageDownload() }) { Text("Download / update offline data") }
+            TextButton(onClick = { startOfflinePackageDownload() }) { Text("Download missing offline data") }
             OutlinedTextField(
                 value = placeQuery, onValueChange = { placeQuery = it },
                 modifier = Modifier.fillMaxWidth(),
