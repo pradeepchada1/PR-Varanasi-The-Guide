@@ -51,7 +51,7 @@ Religious beliefs and local traditions in the directory are phrased as beliefs o
 
 ## Map data and licensing
 - Mapsforge map renderer: Mapsforge 0.25.0 Android libraries, GNU LGPL v3; the Mapsforge project documents a linking exception for Android combined works. Project: https://github.com/mapsforge/mapsforge
-- Offline map source: Geofabrik public Northern Zone OSM PBF extract: https://download.geofabrik.de/asia/india/northern-zone.html
+- Offline map source: Movisda public N25E082 one-degree OSM PBF tile (Geofabrik Northern Zone fallback): https://osm.download.movisda.io/ and https://download.geofabrik.de/asia/india/northern-zone.html
 - OSM data licence and attribution: https://www.openstreetmap.org/copyright (ODbL 1.0).
 - Varanasi map coverage envelope reference: Varanasi boundary sample derived from Who's On First / Mesoshapes, CC BY; bounding box west 82.6710, south 25.1668, east 83.1948, north 25.5800. This is a broad map coverage envelope, not a legal municipal boundary.
 
@@ -62,3 +62,5 @@ Religious beliefs and local traditions in the directory are phrased as beliefs o
 - Airports directory: Airports Authority of India Business Development: https://www.aaibusinessdevelopment.com/list-of-airports/
 - Rail information and booking: Indian Railways https://indianrailways.gov.in/, NTES https://enquiry.indianrail.gov.in/, IRCTC https://www.irctc.co.in/
 - Operator links in the app are external references, not an endorsement or a live integration. Confirm current routes, fares, schedules and operational status with the operator.
+
+- Pedestrian graph and named-place data are derived from the same OSM extract; access tags are filtered conservatively, but data may be incomplete or stale. The app presents route output as a preview and does not promise safe or accessible passage.
