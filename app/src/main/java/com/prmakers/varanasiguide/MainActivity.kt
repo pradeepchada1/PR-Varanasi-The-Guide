@@ -504,7 +504,7 @@ private fun DirectoryScreen(modifier: Modifier, query: String, onQuery: (String)
 @Composable
 private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     val context = LocalContext.current
-    val mapFile = remember { File(context.filesDir, "varanasi-city.map") }
+    val mapFile = remember { File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: context.filesDir, "varanasi-city.map") }
     var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
     var message by remember { mutableStateOf<String?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -549,7 +549,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         Text("Offline vector map • no map tiles or paid map API", color = Muted, fontSize = 11.sp)
         if (mapView != null) {
             AndroidView(factory = { mapView }, modifier = Modifier.weight(1f).fillMaxWidth())
-            Text("Map data © OpenStreetMap contributors • ODbL 1.0", color = Muted, fontSize = 10.sp)
+            Text("Map data © OpenStreetMap contributors • ODbL 1.0 • Coverage is an urban envelope, not a legal boundary.", color = Muted, fontSize = 10.sp)
         } else {
             Surface(
                 color = Color.White, shape = RoundedCornerShape(22.dp),
@@ -565,7 +565,20 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                         color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                     )
                     Spacer(Modifier.height(12.dp))
-                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import offline map file") }
+                    Button(onClick = {
+                        runCatching {
+                            mapFile.delete()
+                            val request = DownloadManager.Request(Uri.parse("https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map"))
+                                .setTitle("Varanasi offline map")
+                                .setDescription("Downloading the offline OpenStreetMap vector package")
+                                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, "varanasi-city.map")
+                            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+                            manager.enqueue(request)
+                            message = "Download started. When it finishes, tap Check map to open it."
+                        }.onFailure { message = "Could not start download: ${it.localizedMessage ?: "unknown error"}" }
+                    }) { Text("Download Varanasi map") }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import another .map file") }
                 }
             }
         }
