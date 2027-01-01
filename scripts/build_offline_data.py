@@ -4,6 +4,7 @@ import argparse
 import gzip
 import json
 import math
+import struct
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
@@ -36,10 +37,19 @@ def coords_of_refs(refs, nodes):
         return None
     return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
 
+def geo_distance(a, b):
+    radius = 6371000.0
+    lat1, lon1 = map(math.radians, a)
+    lat2, lon2 = map(math.radians, b)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    h = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+    return 2 * radius * math.asin(math.sqrt(min(1.0, max(0.0, h))))
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("osm_xml")
-    parser.add_argument("--graph", default="varanasi-walking-graph.json.gz")
+    parser.add_argument("--graph", default="varanasi-walking-graph.bin.gz")
     parser.add_argument("--places", default="varanasi-places.json")
     args = parser.parse_args()
 
@@ -96,16 +106,30 @@ def main():
             item["n"] = path
             graph_ways.append(item)
 
-    graph = {
-        "version": 1,
-        "profile": "walking",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source": "OpenStreetMap contributors; ODbL 1.0",
-        "nodes": graph_nodes,
-        "ways": graph_ways
-    }
-    with gzip.open(args.graph, "wt", encoding="utf-8", compresslevel=9) as out:
-        json.dump(graph, out, separators=(",", ":"), ensure_ascii=False)
+    directed_edges = []
+    for refs, tags in ways:
+        path = [index[r] for r in refs if r in index]
+        if len(path) < 2:
+            continue
+        direction = tags.get("footOneWay", "")
+        for a, b in zip(path, path[1:]):
+            distance = geo_distance(nodes[ordered_ids[a]], nodes[ordered_ids[b]])
+            if direction == "-1":
+                directed_edges.append((b, a, distance))
+            elif direction in {"yes", "1", "true"}:
+                directed_edges.append((a, b, distance))
+            else:
+                directed_edges.append((a, b, distance))
+                directed_edges.append((b, a, distance))
+
+    with gzip.open(args.graph, "wb", compresslevel=9) as out:
+        out.write(b"VWG1")
+        out.write(struct.pack(">II", len(ordered_ids), len(directed_edges)))
+        for node_id in ordered_ids:
+            lat, lon = nodes[node_id]
+            out.write(struct.pack(">ii", round(lat * 1_000_000), round(lon * 1_000_000)))
+        for source, target, distance in directed_edges:
+            out.write(struct.pack(">iif", source, target, distance))
     places.sort(key=lambda p: (p["category"], p["name"].casefold()))
     unique = {}
     for p in places:
@@ -118,7 +142,7 @@ def main():
     }
     with open(args.places, "w", encoding="utf-8") as out:
         json.dump(place_data, out, separators=(",", ":"), ensure_ascii=False)
-    print(f"Graph: {len(graph_nodes)} nodes, {len(graph_ways)} ways")
+    print(f"Graph: {len(ordered_ids)} nodes, {len(directed_edges)} directed edges")
     print(f"Places: {len(place_data['places'])} named records")
 
 if __name__ == "__main__":
