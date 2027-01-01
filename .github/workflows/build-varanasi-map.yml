@@ -32,8 +32,11 @@ jobs:
 
       - name: Download public Northern India OSM extract
         run: |
-          curl --fail --location --retry 4 --retry-delay 5 \
+          curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 1200 \
             https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
+            --output northern-zone.osm.pbf || \
+          curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 1200 \
+            https://download-ext2.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
             --output northern-zone.osm.pbf
           test -s northern-zone.osm.pbf
 
@@ -81,6 +84,14 @@ jobs:
           test -s varanasi-city.map
           ls -lh varanasi-city.map
 
+      - name: Build offline walking graph and searchable OSM places
+        run: |
+          osmium cat varanasi.osm.pbf --output=varanasi.osm
+          python3 scripts/build_offline_data.py varanasi.osm \
+            --graph varanasi-walking-graph.json.gz \
+            --places varanasi-places.json
+          ls -lh varanasi-walking-graph.json.gz varanasi-places.json
+
       - name: Write map data attribution and coverage notes
         run: |
           cat > map-metadata.txt <<'EOF'
@@ -91,6 +102,7 @@ jobs:
           Coverage envelope (WGS84): west 82.6710, south 25.1668, east 83.1948, north 25.5800
           Boundary-envelope reference: Varanasi boundary sample derived from Who's On First / Mesoshapes, CC BY. The envelope is for map coverage only and is not a legal municipal boundary.
           Map renderer: Mapsforge, LGPL-3.0 with project-stated linking exception.
+          This release also contains a derived pedestrian graph and named OSM place records. The pedestrian graph excludes ways tagged as private/no access or foot=no; it is a convenience dataset, not a guarantee of safe or accessible passage.
           This file contains static OSM data captured when the workflow was run. It does not provide live traffic, live closures or guaranteed current business hours.
           EOF
 
@@ -106,6 +118,8 @@ jobs:
           files: |
             varanasi-city.map
             map-metadata.txt
+            varanasi-walking-graph.json.gz
+            varanasi-places.json
           overwrite_files: true
           make_latest: false
           fail_on_unmatched_files: true
