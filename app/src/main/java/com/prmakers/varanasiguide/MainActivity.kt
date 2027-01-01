@@ -684,6 +684,27 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         }.getOrDefault(emptyList())
     }
 
+    fun startOfflinePackageDownload() {
+        runCatching {
+            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val assets = listOf(
+                "varanasi-city.map" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map",
+                "varanasi-places.json" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-places.json",
+                "varanasi-walking-graph.bin.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.bin.gz"
+            )
+            assets.forEach { (fileName, url) ->
+                File(mapDirectory, fileName).delete()
+                val request = DownloadManager.Request(Uri.parse(url))
+                    .setTitle("Varanasi offline data")
+                    .setDescription("Downloading $fileName")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
+                manager.enqueue(request)
+            }
+            message = "Map, place search and walking data downloads started. After all downloads finish, tap Check files."
+        }.onFailure { message = "Could not start download: ${it.localizedMessage ?: "unknown error"}" }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -755,6 +776,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         Text(tr("Explore Varanasi"), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         Text("Offline vector map • place search and markers use downloaded OSM data", color = Muted, fontSize = 11.sp)
         if (mapView != null) {
+            TextButton(onClick = { startOfflinePackageDownload() }) { Text("Download / update offline data") }
             OutlinedTextField(
                 value = placeQuery, onValueChange = { placeQuery = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -831,26 +853,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                         color = Muted, fontSize = 12.sp, lineHeight = 18.sp
                     )
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = {
-                        runCatching {
-                            val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                            val assets = listOf(
-                                "varanasi-city.map" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map",
-                                "varanasi-places.json" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-places.json",
-                                "varanasi-walking-graph.bin.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.bin.gz"
-                            )
-                            assets.forEach { (fileName, url) ->
-                                File(mapDirectory, fileName).delete()
-                                val request = DownloadManager.Request(Uri.parse(url))
-                                    .setTitle("Varanasi offline data")
-                                    .setDescription("Downloading $fileName")
-                                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                                    .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_DOWNLOADS, fileName)
-                                manager.enqueue(request)
-                            }
-                            message = "Map, place search and walking data downloads started. After all downloads finish, tap Check files."
-                        }.onFailure { message = "Could not start download: ${it.localizedMessage ?: "unknown error"}" }
-                    }) { Text("Download offline city package") }
+                    Button(onClick = { startOfflinePackageDownload() }) { Text("Download offline city package") }
                     OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Import a Mapsforge .map file") }
                 }
             }
