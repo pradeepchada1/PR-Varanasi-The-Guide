@@ -2,6 +2,7 @@
 import gzip
 import json
 import subprocess
+import struct
 import tempfile
 from pathlib import Path
 
@@ -27,19 +28,21 @@ SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
 with tempfile.TemporaryDirectory() as tmp:
     folder = Path(tmp)
     source = folder / "sample.osm"
-    graph = folder / "graph.json.gz"
+    graph = folder / "graph.bin.gz"
     places = folder / "places.json"
     source.write_text(SAMPLE, encoding="utf-8")
     subprocess.run(
         ["python3", str(BUILDER), str(source), "--graph", str(graph), "--places", str(places)],
         check=True,
     )
-    with gzip.open(graph, "rt", encoding="utf-8") as stream:
-        data = json.load(stream)
+    with gzip.open(graph, "rb") as stream:
+        assert stream.read(4) == b"VWG1"
+        node_count, edge_count = struct.unpack(">II", stream.read(8))
+        node_data = [struct.unpack(">ii", stream.read(8)) for _ in range(node_count)]
+        edges = [struct.unpack(">iif", stream.read(12)) for _ in range(edge_count)]
     place_data = json.loads(places.read_text(encoding="utf-8"))
-    assert len(data["nodes"]) == 3, data
-    assert len(data["ways"]) == 1, data
-    assert len(data["ways"][0]["n"]) == 3, data
-    assert data["ways"][0]["footOneWay"] == "yes", data
+    assert node_count == 3, node_data
+    assert edge_count == 2, edges
+    assert [(e[0], e[1]) for e in edges] == [(0, 1), (1, 2)], edges
     assert any(p["name"] == "Sample Temple" for p in place_data["places"]), place_data
 print("Offline OSM graph and POI builder test passed.")
