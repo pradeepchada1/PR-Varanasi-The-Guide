@@ -59,7 +59,7 @@ def main():
                 places.append({"name": name, "lat": round(lat, 6), "lon": round(lon, 6), "category": cat, "source": "OpenStreetMap"})
         elif elem.tag == "way":
             refs = [int(x.attrib["ref"]) for x in elem.findall("nd") if x.attrib.get("ref")]
-            tags = {x.attrib["k"]: x.attrib["v"] for x in elem.findall("tag")}
+            tags = {x.attrib.get("k", ""): x.attrib.get("v", "") for x in elem.findall("tag") if x.attrib.get("k")}
             name = tags.get("name") or tags.get("name:en") or tags.get("name:hi")
             cat = category(tags)
             if name and cat:
