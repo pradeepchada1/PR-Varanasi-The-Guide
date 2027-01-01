@@ -1,1 +1,1 @@
-Build the first Varanasi offline map package. Update this file to request a fresh map-data build.
+Rebuild the Varanasi offline map, pedestrian graph and searchable OSM place package. Triggered 2027-01-01.
