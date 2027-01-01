@@ -681,7 +681,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                 }
                 if (routePoints.size > 1) {
                     val routePaint = AndroidGraphicFactory.INSTANCE.createPaint()
-                    routePaint.setColor(AndroidGraphicFactory.INSTANCE.createColor(android.graphics.Color.rgb(31, 112, 198)))
+                    routePaint.setColor(AndroidGraphicFactory.INSTANCE.createColor(255, 31, 112, 198))
                     routePaint.setStrokeWidth(7f)
                     routePaint.setStyle(Style.STROKE)
                     val routeLayer = Polyline(routePaint, AndroidGraphicFactory.INSTANCE)
