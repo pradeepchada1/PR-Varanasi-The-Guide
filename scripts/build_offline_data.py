@@ -78,7 +78,8 @@ def main():
                         "lit": tags.get("lit", ""),
                         "steps": highway == "steps"
                     }))
-        elem.clear()
+        if elem.tag in ("node", "way", "relation"):
+            elem.clear()
 
     used = set()
     for refs, _ in ways:
