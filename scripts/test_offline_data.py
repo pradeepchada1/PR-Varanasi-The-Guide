@@ -19,6 +19,7 @@ SAMPLE = """<?xml version="1.0" encoding="UTF-8"?>
     <nd ref="1"/><nd ref="2"/><nd ref="3"/>
     <tag k="highway" v="footway"/>
     <tag k="name" v="Sample Walk"/>
+    <tag k="oneway:foot" v="yes"/>
   </way>
 </osm>
 """
@@ -39,5 +40,6 @@ with tempfile.TemporaryDirectory() as tmp:
     assert len(data["nodes"]) == 3, data
     assert len(data["ways"]) == 1, data
     assert len(data["ways"][0]["n"]) == 3, data
+    assert data["ways"][0]["footOneWay"] == "yes", data
     assert any(p["name"] == "Sample Temple" for p in place_data["places"]), place_data
 print("Offline OSM graph and POI builder test passed.")
