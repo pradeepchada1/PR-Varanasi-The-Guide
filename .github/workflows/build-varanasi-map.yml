@@ -113,6 +113,11 @@ jobs:
           This file contains static OSM data captured when the workflow was run. It does not provide live traffic, live closures or guaranteed current business hours.
           EOF
 
+      - name: Remove obsolete JSON walking graph asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release delete-asset varanasi-city-map-v1 varanasi-walking-graph.json.gz --yes || true
+
       - name: Publish map package as a GitHub release asset
         uses: softprops/action-gh-release@v2
         with:
