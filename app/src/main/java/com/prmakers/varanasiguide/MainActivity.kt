@@ -215,8 +215,13 @@ private fun loadWalkingGraph(file: File): WalkingGraph {
             val to = refs.getInt(j + 1)
             if (from in points.indices && to in points.indices && from != to) {
                 val distance = geoDistance(points[from], points[to])
-                adjacency[from].add(WalkingEdge(to, distance))
-                adjacency[to].add(WalkingEdge(from, distance))
+                val direction = ways.getJSONObject(i).optString("footOneWay")
+                if (direction == "-1") {
+                    adjacency[to].add(WalkingEdge(from, distance))
+                } else {
+                    adjacency[from].add(WalkingEdge(to, distance))
+                    if (direction !in setOf("yes", "1", "true")) adjacency[to].add(WalkingEdge(from, distance))
+                }
             }
         }
     }
