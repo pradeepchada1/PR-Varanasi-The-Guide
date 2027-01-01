@@ -866,7 +866,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         }
         message?.let { Text(it, color = Saffron, fontSize = 10.sp) }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { refreshOfflineFiles(); message = if (hasMap) "Map detected • ${places.size} offline places loaded." else "Map package is not installed yet." }, modifier = Modifier.weight(1f)) { Text("Check files") }
+            OutlinedButton(onClick = { refreshOfflineFiles(); message = if (hasMap) "Map detected • ${places.size} offline places • walking graph " + if (graphFile.exists() && graphFile.length() > 0L) "present." else "missing or still downloading." else "Map package is not installed yet." }, modifier = Modifier.weight(1f)) { Text("Check files") }
             Button(onClick = { onOpen("Visitor Essentials") }, modifier = Modifier.weight(1f)) { Text("Visitor essentials") }
         }
     }
