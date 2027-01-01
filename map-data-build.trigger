@@ -1,1 +1,1 @@
-Retry the offline map build using the local Movisda tile first, then Geofabrik fallback. Triggered 2027-01-01.
+Retry map package generation after making the OSM XML parser tolerant of missing optional attributes.
