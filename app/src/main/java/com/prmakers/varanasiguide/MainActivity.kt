@@ -619,7 +619,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     val placesFile = remember { File(mapDirectory, "varanasi-places.json") }
     var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
     var places by remember { mutableStateOf(emptyList<OfflinePlace>()) }
-    val graphFile = remember { File(mapDirectory, "varanasi-walking-graph.json.gz") }
+    val graphFile = remember { File(mapDirectory, "varanasi-walking-graph.bin.gz") }
     var placeQuery by remember { mutableStateOf("") }
     var routeFromQuery by remember { mutableStateOf("") }
     var routeToQuery by remember { mutableStateOf("") }
@@ -799,7 +799,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                             val assets = listOf(
                                 "varanasi-city.map" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-city.map",
                                 "varanasi-places.json" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-places.json",
-                                "varanasi-walking-graph.json.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.json.gz"
+                                "varanasi-walking-graph.bin.gz" to "https://github.com/pradeepchada1/PR-Varanasi-The-Guide/releases/download/varanasi-city-map-v1/varanasi-walking-graph.bin.gz"
                             )
                             assets.forEach { (fileName, url) ->
                                 File(mapDirectory, fileName).delete()
