@@ -1,1 +1,1 @@
-Rebuild the Varanasi map release after correcting the binary graph artifact filename.
+Refresh the Varanasi offline data package and remove the retired JSON graph asset. Triggered 2027-01-01.
