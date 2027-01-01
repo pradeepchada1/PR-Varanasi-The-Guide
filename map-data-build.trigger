@@ -1,1 +1,1 @@
-Rebuild the Varanasi offline map, pedestrian graph and searchable OSM place package. Triggered 2027-01-01.
+Retry the offline map build using the local Movisda tile first, then Geofabrik fallback. Triggered 2027-01-01.
