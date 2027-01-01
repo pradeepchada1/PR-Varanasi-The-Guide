@@ -1,1 +1,1 @@
-Generate compact binary walking graph, OSM place records and Varanasi Mapsforge map. Triggered 2027-01-01.
+Rebuild the Varanasi map release after correcting the binary graph artifact filename.
