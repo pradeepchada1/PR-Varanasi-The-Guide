@@ -532,8 +532,6 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                 val layer = TileRendererLayer(cache, store, model.mapViewPosition, AndroidGraphicFactory.INSTANCE)
                 layer.setXmlRenderTheme(MapsforgeThemes.DEFAULT)
                 layer.setTextScale(1.15f)
-                layer.setDisplayModel(model.displayModel)
-                layer.setMapDataStore(store)
                 layerManager.layers.add(layer)
                 setCenter(LatLong(25.3176, 82.9739))
                 setZoomLevel(13.toByte())
