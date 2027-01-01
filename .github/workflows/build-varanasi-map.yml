@@ -97,7 +97,7 @@ jobs:
           python3 scripts/build_offline_data.py varanasi.osm \
             --graph varanasi-walking-graph.bin.gz \
             --places varanasi-places.json
-          ls -lh varanasi-walking-graph.json.gz varanasi-places.json
+          ls -lh varanasi-walking-graph.bin.gz varanasi-places.json
 
       - name: Write map data attribution and coverage notes
         run: |
@@ -125,7 +125,7 @@ jobs:
           files: |
             varanasi-city.map
             map-metadata.txt
-            varanasi-walking-graph.json.gz
+            varanasi-walking-graph.bin.gz
             varanasi-places.json
           overwrite_files: true
           make_latest: false
