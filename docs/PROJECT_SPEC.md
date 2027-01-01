@@ -68,7 +68,7 @@ Varanasi - The Guide: a free, offline-first Android companion for pilgrims and v
 - [x] Generate and publish a downloadable Varanasi Mapsforge package, OSM POI dataset and pedestrian graph. The urban coverage envelope is approximate and not a legal municipal boundary; physical-device validation remains pending.
 - [x] OSM named-place search and marker overlay generated from the local OSM dataset; curated temple/ghat coordinate cross-checking remains pending.
 - [x] Local A* pedestrian route preview using a compact binary OSM graph, with one-way pedestrian edges respected. Turn-by-turn instructions, accessibility-aware routing and physical-device route validation remain pending.
-- [x] India-wide transport guide screen with railway, state bus, domestic aviation, metro/RRTS and local travel guidance, operator links and a dated operational metro city list. Live schedules/fares/availability are not embedded.
+- [x] India-wide transport guide with railway, state bus, domestic aviation, metro/RRTS and local travel guidance, operator links, a dated metro city list and locally saved travel notes. Live schedules/fares/availability are not embedded.
 - [x] Mapsforge renderer integrated using Maven Central libraries (LGPL-3.0; project-stated linking exception).
 - [ ] Moderated public contribution distribution; no backend or public sync is enabled.
 - [x] Automated Android build/lint CI and a fixture test for the offline graph/POI builder. Physical-device and accessibility testing remain pending.
