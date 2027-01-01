@@ -40,12 +40,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.io.File
 import java.io.FileOutputStream
+import java.io.FileInputStream
+import java.util.PriorityQueue
+import java.util.zip.GZIPInputStream
 import org.mapsforge.core.model.LatLong
 import org.mapsforge.map.android.graphics.AndroidGraphicFactory
 import org.mapsforge.map.android.util.AndroidUtil
 import org.mapsforge.map.android.view.MapView as MapsforgeMapView
 import org.mapsforge.map.layer.renderer.TileRendererLayer
 import org.mapsforge.map.layer.overlay.Marker
+import org.mapsforge.map.layer.overlay.Polyline
+import org.mapsforge.core.graphics.Style
 import org.json.JSONObject
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.internal.MapsforgeThemes
@@ -176,6 +181,102 @@ private enum class Tab(val label: String) { HOME("Home"), TEMPLES("Temples"), MA
 private val categories = listOf("All", "Temples", "Ghats")
 private val languages = listOf("English", "हिन्दी", "తెలుగు")
 private data class OfflinePlace(val name: String, val latitude: Double, val longitude: Double, val category: String)
+
+private data class WalkingEdge(val to: Int, val distance: Double)
+private data class WalkingGraph(val points: List<LatLong>, val adjacency: Array<MutableList<WalkingEdge>>)
+private data class WalkingRoute(val points: List<LatLong>, val distanceMeters: Double)
+private data class RouteQueueNode(val node: Int, val score: Double)
+
+private fun geoDistance(a: LatLong, b: LatLong): Double {
+    val radius = 6371000.0
+    val lat1 = Math.toRadians(a.latitude)
+    val lat2 = Math.toRadians(b.latitude)
+    val dLat = Math.toRadians(b.latitude - a.latitude)
+    val dLon = Math.toRadians(b.longitude - a.longitude)
+    val h = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+        kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
+        kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+    return 2 * radius * kotlin.math.asin(kotlin.math.sqrt(h.coerceIn(0.0, 1.0)))
+}
+
+private fun loadWalkingGraph(file: File): WalkingGraph {
+    val json = GZIPInputStream(FileInputStream(file)).bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
+    val nodeArray = json.getJSONArray("nodes")
+    val points = (0 until nodeArray.length()).map { index ->
+        val node = nodeArray.getJSONArray(index)
+        LatLong(node.getInt(0) / 1_000_000.0, node.getInt(1) / 1_000_000.0)
+    }
+    val adjacency = Array(points.size) { mutableListOf<WalkingEdge>() }
+    val ways = json.getJSONArray("ways")
+    for (i in 0 until ways.length()) {
+        val refs = ways.getJSONObject(i).getJSONArray("n")
+        for (j in 0 until refs.length() - 1) {
+            val from = refs.getInt(j)
+            val to = refs.getInt(j + 1)
+            if (from in points.indices && to in points.indices && from != to) {
+                val distance = geoDistance(points[from], points[to])
+                adjacency[from].add(WalkingEdge(to, distance))
+                adjacency[to].add(WalkingEdge(from, distance))
+            }
+        }
+    }
+    return WalkingGraph(points, adjacency)
+}
+
+private fun nearestGraphNode(points: List<LatLong>, target: LatLong): Pair<Int, Double> {
+    var bestIndex = -1
+    var bestDistance = Double.POSITIVE_INFINITY
+    points.forEachIndexed { index, point ->
+        val distance = geoDistance(point, target)
+        if (distance < bestDistance) {
+            bestDistance = distance
+            bestIndex = index
+        }
+    }
+    return bestIndex to bestDistance
+}
+
+private fun findOfflineWalkingRoute(file: File, start: LatLong, end: LatLong): WalkingRoute? {
+    val graph = loadWalkingGraph(file)
+    if (graph.points.isEmpty()) return null
+    val (startNode, startOffset) = nearestGraphNode(graph.points, start)
+    val (endNode, endOffset) = nearestGraphNode(graph.points, end)
+    if (startNode < 0 || endNode < 0 || startOffset > 800.0 || endOffset > 800.0) return null
+    val scores = DoubleArray(graph.points.size) { Double.POSITIVE_INFINITY }
+    val parents = IntArray(graph.points.size) { -1 }
+    val closed = BooleanArray(graph.points.size)
+    val queue = PriorityQueue<RouteQueueNode>(compareBy { it.score })
+    scores[startNode] = 0.0
+    queue.add(RouteQueueNode(startNode, geoDistance(graph.points[startNode], graph.points[endNode])))
+    while (queue.isNotEmpty()) {
+        val current = queue.poll().node
+        if (closed[current]) continue
+        if (current == endNode) break
+        closed[current] = true
+        graph.adjacency[current].forEach { edge ->
+            if (!closed[edge.to]) {
+                val candidate = scores[current] + edge.distance
+                if (candidate < scores[edge.to]) {
+                    scores[edge.to] = candidate
+                    parents[edge.to] = current
+                    queue.add(RouteQueueNode(edge.to, candidate + geoDistance(graph.points[edge.to], graph.points[endNode])))
+                }
+            }
+        }
+    }
+    if (!scores[endNode].isFinite()) return null
+    val path = mutableListOf<LatLong>()
+    var cursor = endNode
+    while (cursor >= 0) {
+        path.add(graph.points[cursor])
+        if (cursor == startNode) break
+        cursor = parents[cursor]
+    }
+    if (path.lastOrNull() != graph.points[startNode]) return null
+    path.reverse()
+    return WalkingRoute(path, scores[endNode] + startOffset + endOffset)
+}
+
 private data class GuidePlace(
     val id: String, val name: String, val category: String, val summary: String,
     val sourceLabel: String, val sourceUrl: String, val checked: String = "2026-12-28"
@@ -513,7 +614,13 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     val placesFile = remember { File(mapDirectory, "varanasi-places.json") }
     var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
     var places by remember { mutableStateOf(emptyList<OfflinePlace>()) }
+    val graphFile = remember { File(mapDirectory, "varanasi-walking-graph.json.gz") }
     var placeQuery by remember { mutableStateOf("") }
+    var routeFromQuery by remember { mutableStateOf("") }
+    var routeToQuery by remember { mutableStateOf("") }
+    var routePoints by remember { mutableStateOf(emptyList<LatLong>()) }
+    var routeSummary by remember { mutableStateOf<String?>(null) }
+    var calculatingRoute by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
 
     fun refreshOfflineFiles() {
@@ -547,7 +654,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
         }
     }
 
-    val mapView = remember(hasMap, places) {
+    val mapView = remember(hasMap, places, routePoints) {
         if (!hasMap) null else runCatching {
             MapsforgeMapView(context).apply {
                 setBuiltInZoomControls(true)
@@ -572,8 +679,20 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
                     val bitmap = AndroidGraphicFactory.convertToBitmap(markerDrawable)
                     layerManager.layers.add(Marker(LatLong(place.latitude, place.longitude), bitmap, -bitmap.width / 2, -bitmap.height))
                 }
-                setCenter(LatLong(25.3176, 82.9739))
-                setZoomLevel(13.toByte())
+                if (routePoints.size > 1) {
+                    val routePaint = AndroidGraphicFactory.INSTANCE.createPaint()
+                    routePaint.setColor(AndroidGraphicFactory.INSTANCE.createColor(android.graphics.Color.rgb(31, 112, 198)))
+                    routePaint.setStrokeWidth(7f)
+                    routePaint.setStyle(Style.STROKE)
+                    val routeLayer = Polyline(routePaint, AndroidGraphicFactory.INSTANCE)
+                    routeLayer.setPoints(routePoints)
+                    layerManager.layers.add(routeLayer)
+                    setCenter(routePoints.first())
+                    setZoomLevel(15.toByte())
+                } else {
+                    setCenter(LatLong(25.3176, 82.9739))
+                    setZoomLevel(13.toByte())
+                }
             }
         }.getOrElse {
             message = "Map file could not be opened: ${it.localizedMessage ?: "unsupported or damaged file"}"
@@ -603,20 +722,57 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
             if (filteredPlaces.isNotEmpty()) {
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 132.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     items(filteredPlaces) { place ->
-                        Text(
-                            "${place.name}  •  ${place.category}",
-                            color = Ink, fontSize = 12.sp,
-                            modifier = Modifier.fillMaxWidth().clickable {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f).clickable {
                                 mapView.setCenter(LatLong(place.latitude, place.longitude))
                                 mapView.setZoomLevel(17.toByte())
                                 placeQuery = place.name
-                            }.padding(vertical = 6.dp, horizontal = 4.dp)
-                        )
+                            }.padding(vertical = 5.dp)) {
+                                Text(place.name, color = Ink, fontSize = 12.sp)
+                                Text(place.category, color = Muted, fontSize = 9.sp)
+                            }
+                            TextButton(onClick = { routeFromQuery = place.name }) { Text("From", fontSize = 10.sp) }
+                            TextButton(onClick = { routeToQuery = place.name }) { Text("To", fontSize = 10.sp) }
+                        }
                     }
                 }
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(routeFromQuery, { routeFromQuery = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Start") })
+                OutlinedTextField(routeToQuery, { routeToQuery = it }, modifier = Modifier.weight(1f), singleLine = true, label = { Text("Destination") })
+            }
+            Button(
+                onClick = {
+                    val startPlace = places.firstOrNull { it.name.equals(routeFromQuery.trim(), ignoreCase = true) }
+                    val endPlace = places.firstOrNull { it.name.equals(routeToQuery.trim(), ignoreCase = true) }
+                    if (startPlace == null || endPlace == null) {
+                        routeSummary = "Choose both endpoints from the offline place search results."
+                    } else if (!graphFile.exists() || graphFile.length() == 0L) {
+                        routeSummary = "Walking graph is not installed. Download the offline city package first."
+                    } else {
+                        calculatingRoute = true
+                        routeSummary = "Calculating an offline walking route…"
+                        Thread {
+                            val result = runCatching {
+                                findOfflineWalkingRoute(graphFile, LatLong(startPlace.latitude, startPlace.longitude), LatLong(endPlace.latitude, endPlace.longitude))
+                            }
+                            val route = result.getOrNull()
+                            routePoints = route?.points ?: emptyList()
+                            routeSummary = when {
+                                result.isFailure -> "Could not read the offline walking graph: " + (result.exceptionOrNull()?.localizedMessage ?: "unknown error")
+                                route == null -> "No route found. One or both places may be too far from a mapped pedestrian path."
+                                else -> "Offline walking preview: " + String.format(java.util.Locale.US, "%.2f km", route.distanceMeters / 1000.0) + " • " + route.points.size + " path points."
+                            }
+                            calculatingRoute = false
+                        }.start()
+                    }
+                },
+                enabled = !calculatingRoute && routeFromQuery.isNotBlank() && routeToQuery.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()
+            ) { Text(if (calculatingRoute) "Calculating…" else "Find offline walking route") }
+            routeSummary?.let { Text(it, color = Saffron, fontSize = 10.sp, lineHeight = 14.sp) }
             AndroidView(factory = { mapView }, modifier = Modifier.weight(1f).fillMaxWidth())
-            Text("Map and place data © OpenStreetMap contributors • ODbL 1.0 • Coverage envelope is not a legal boundary.", color = Muted, fontSize = 9.sp)
+            Text("Map and place data © OpenStreetMap contributors • ODbL 1.0 • Coverage envelope is not a legal boundary. Walking preview is not turn-by-turn guidance.", color = Muted, fontSize = 9.sp)
         } else {
             Surface(
                 color = Color.White, shape = RoundedCornerShape(22.dp),
