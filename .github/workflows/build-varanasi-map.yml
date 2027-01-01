@@ -1,6 +1,11 @@
 name: Build Varanasi offline map data
 
 on:
+  push:
+    branches:
+      - Version-1.0
+    paths:
+      - map-data-build.trigger
   workflow_dispatch:
 
 permissions:
