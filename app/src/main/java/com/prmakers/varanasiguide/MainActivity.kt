@@ -699,29 +699,80 @@ private fun MoreScreen(modifier: Modifier, page: String, setPage: (String) -> Un
 @Composable
 private fun IndiaTransportScreen() {
     val uriHandler = LocalUriHandler.current
-    val sections = listOf(
-        Triple("Railways", "Offline: understand train classes, reservation terms, station facilities and journey planning. Online: check live running status, timetable, fares and seat availability through official services.", listOf("IRCTC booking" to "https://www.irctc.co.in/", "NTES train enquiry" to "https://enquiry.indianrail.gov.in/", "Indian Railways" to "https://indianrailways.gov.in/")),
-        Triple("State and intercity buses", "Offline: learn how to identify state transport operators, bus stands, ordinary/express/AC services and safe boarding practices. Routes, fares and seat availability change; confirm online or at the operator counter.", listOf("UPSRTC" to "https://www.upsrtconline.co.in/", "APSRTC" to "https://www.apsrtconline.in/", "TGSRTC" to "https://www.tgsrtcbus.in/", "KSRTC" to "https://ksrtc.in/", "MSRTC" to "https://msrtc.maharashtra.gov.in/")),
-        Triple("Domestic flights", "Offline: airport check-in guidance, baggage preparation, identification and transfer basics. Flight status, fares, schedules and terminal changes require current airline/airport information.", listOf("Airports Authority of India" to "https://www.aai.aero/", "Air India" to "https://www.airindia.com/", "IndiGo" to "https://www.goindigo.in/", "Air India Express" to "https://www.airindiaexpress.com/")),
-        Triple("Metro and urban rail", "Offline: understand route maps, interchange planning, smart-card/token basics and station etiquette. Service hours, disruptions and fares must be checked with the local operator.", listOf("Delhi Metro (DMRC)" to "https://www.delhimetrorail.com/", "UP Metro (UPMRC)" to "https://www.lmrcl.com/", "Bengaluru Metro (BMRCL)" to "https://english.bmrc.co.in/", "Chennai Metro" to "https://chennaimetrorail.org/", "Hyderabad Metro" to "https://www.ltmetro.com/")),
-        Triple("Local transport and safety", "Offline: compare city buses, auto-rickshaws, e-rickshaws and taxis; agree on the fare or use the meter/app before departure, confirm the destination, use marked pickup points and keep valuables secure. Local rules and availability vary by city.", listOf("Ministry of Road Transport and Highways" to "https://morth.nic.in/"))
+    val transportCards = listOf(
+        Triple("Indian Railways", "Offline guide: train classes, reservation terms, station facilities, interchange planning and safe boarding. Online: live running status, current timetable, fares, seat availability and booking.", listOf(
+            "IRCTC ticket booking" to "https://www.irctc.co.in/",
+            "NTES live train enquiry" to "https://enquiry.indianrail.gov.in/",
+            "Indian Railways official portal" to "https://indianrailways.gov.in/",
+            "RailMadad passenger support" to "https://railmadad.indianrailways.gov.in/"
+        )),
+        Triple("State and intercity buses", "Offline guide: understand ordinary, express, sleeper and AC services; identify the state operator and bus terminal; confirm the destination and boarding point. Routes, fares and seat availability change and must be checked with the operator.", listOf(
+            "CIRT directory of State Road Transport Undertakings" to "https://www.cirtindia.com/about-us.php?tab=quality",
+            "APSRTC" to "https://apsrtc.ap.gov.in/",
+            "TGSRTC" to "https://www.tgsrtcbus.in/",
+            "KSRTC (Karnataka)" to "https://ksrtc.in/",
+            "UPSRTC" to "https://www.upsrtconline.co.in/",
+            "GSRTC" to "https://gsrtc.in/",
+            "RSRTC" to "https://rsrtconline.rajasthan.gov.in/",
+            "MSRTC" to "https://msrtc.maharashtra.gov.in/",
+            "OSRTC" to "https://osrtc.in/",
+            "HRTC" to "https://online.hrtchp.com/"
+        )),
+        Triple("Domestic flights and airports", "Offline guide: airport check-in steps, baggage preparation, identity documents, transfer planning and passenger assistance. Live flight status, fares, terminal changes and schedules require current airline or airport information.", listOf(
+            "DGCA licensed public-use aerodromes" to "https://www.dgca.gov.in/",
+            "Airports Authority of India" to "https://www.aai.aero/",
+            "AAI airport directory" to "https://www.aaibusinessdevelopment.com/list-of-airports/",
+            "Air India" to "https://www.airindia.com/",
+            "IndiGo" to "https://www.goindigo.in/",
+            "Air India Express" to "https://www.airindiaexpress.com/"
+        )),
+        Triple("Metro, RRTS and urban rail", "The cities below are listed in the Ministry of Housing and Urban Affairs' operational network statement dated 28 December 2026. Individual corridors, extensions, operating hours and fares can change; check the relevant operator before travel.", listOf(
+            "Delhi / NCR (Delhi, Noida, Ghaziabad, Faridabad, Ballabhgarh, Bahadurgarh, Greater Noida, Gurugram)" to "https://www.delhimetrorail.com/",
+            "Delhi–Ghaziabad–Meerut RRTS" to "https://ncrtc.in/",
+            "Bengaluru" to "https://english.bmrc.co.in/",
+            "Hyderabad" to "https://www.ltmetro.com/",
+            "Kolkata" to "https://mtp.indianrailways.gov.in/",
+            "Chennai" to "https://chennaimetrorail.org/",
+            "Jaipur" to "https://transport.rajasthan.gov.in/content/transportportal/en/metro.html",
+            "Kochi" to "https://kochimetro.org/",
+            "Lucknow" to "https://www.lmrcl.com/",
+            "Kanpur" to "https://www.upmetrorail.com/",
+            "Agra" to "https://www.upmetrorail.com/",
+            "Mumbai" to "https://www.mmmocl.co.in/",
+            "Nagpur" to "https://www.metrorailnagpur.com/",
+            "Pune" to "https://www.punemetrorail.org/",
+            "Ahmedabad–Gandhinagar" to "https://www.gujaratmetrorail.com/",
+            "Bhopal and Indore" to "https://www.mpmetrorail.com/",
+            "Patna" to "https://www.pmrl.org.in/"
+        )),
+        Triple("Local transport and safer journeys", "Offline guide: city buses, suburban rail, auto-rickshaws, e-rickshaws, taxis and app-based cabs. Confirm the destination, agree on a fare or use the meter, use recognised pickup points, keep valuables secure and follow local traffic rules. Availability and local rules differ by city.", listOf(
+            "Ministry of Road Transport and Highways" to "https://morth.nic.in/",
+            "National Highways Authority of India" to "https://nhai.gov.in/",
+            "112 India emergency response" to "https://112.gov.in/"
+        ))
     )
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Travel across India", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        Text("A national transport guide: practical basics remain available offline. These links open official operator or government services when internet is available.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-        sections.forEach { (heading, guidance, links) ->
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Travel across India", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("One national transport guide, separate from the Varanasi city map. General guidance is available offline; current operational information opens through official services when internet is available.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+        Surface(color = Lavender, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Offline vs live information", color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("Offline: travel terminology, planning checklists, interchange tips and safety guidance. Online: live train/flight status, route changes, schedules, fares, seat availability and bookings. This app does not sell tickets.", color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+        transportCards.forEach { (heading, guidance, links) ->
             Surface(color = Color.White, shape = RoundedCornerShape(18.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFEAE4DF)), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(heading, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     Text(guidance, color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
-                    Text("Official services (internet required)", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Official information and operator links", color = Saffron, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     links.forEach { (label, url) ->
                         Text("↗  $label", color = Saffron, fontSize = 12.sp, modifier = Modifier.clickable { uriHandler.openUri(url) })
                     }
                 }
             }
         }
-        Text("Important: this first transport guide does not contain live timetables, route coverage, fares, seat availability or booking inside the app. Verify these directly with the linked operator before travel. Operator links and coverage should be rechecked before release.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
+        Text("Sources and review: MoHUA / Press Information Bureau metro network statement (28 Dec 2026); CIRT State Transport Undertakings directory; DGCA and AAI airport references. This guide is not a live feed. Always confirm the latest service status with the operator.", color = Muted, fontSize = 10.sp, lineHeight = 15.sp)
     }
 }
 
