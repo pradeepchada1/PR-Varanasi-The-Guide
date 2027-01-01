@@ -1,1 +1,1 @@
-Retry map package generation after making the OSM XML parser tolerant of missing optional attributes.
+Run the validated offline-data builder and generate the Varanasi map package.
