@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import java.io.File
 import java.io.FileOutputStream
 import java.io.FileInputStream
+import java.io.DataInputStream
 import java.util.PriorityQueue
 import java.util.zip.GZIPInputStream
 import org.mapsforge.core.model.LatLong
@@ -182,17 +183,22 @@ private val categories = listOf("All", "Temples", "Ghats")
 private val languages = listOf("English", "हिन्दी", "తెలుగు")
 private data class OfflinePlace(val name: String, val latitude: Double, val longitude: Double, val category: String)
 
-private data class WalkingEdge(val to: Int, val distance: Double)
-private data class WalkingGraph(val points: List<LatLong>, val adjacency: Array<MutableList<WalkingEdge>>)
+private data class WalkingGraph(
+    val latitudes: IntArray,
+    val longitudes: IntArray,
+    val offsets: IntArray,
+    val edgeTargets: IntArray,
+    val edgeDistances: FloatArray
+)
 private data class WalkingRoute(val points: List<LatLong>, val distanceMeters: Double)
 private data class RouteQueueNode(val node: Int, val score: Double)
 
-private fun geoDistance(a: LatLong, b: LatLong): Double {
+private fun geoDistance(lat1Value: Double, lon1Value: Double, lat2Value: Double, lon2Value: Double): Double {
     val radius = 6371000.0
-    val lat1 = Math.toRadians(a.latitude)
-    val lat2 = Math.toRadians(b.latitude)
-    val dLat = Math.toRadians(b.latitude - a.latitude)
-    val dLon = Math.toRadians(b.longitude - a.longitude)
+    val lat1 = Math.toRadians(lat1Value)
+    val lat2 = Math.toRadians(lat2Value)
+    val dLat = Math.toRadians(lat2Value - lat1Value)
+    val dLon = Math.toRadians(lon2Value - lon1Value)
     val h = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
         kotlin.math.cos(lat1) * kotlin.math.cos(lat2) *
         kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
@@ -200,39 +206,68 @@ private fun geoDistance(a: LatLong, b: LatLong): Double {
 }
 
 private fun loadWalkingGraph(file: File): WalkingGraph {
-    val json = GZIPInputStream(FileInputStream(file)).bufferedReader(Charsets.UTF_8).use { JSONObject(it.readText()) }
-    val nodeArray = json.getJSONArray("nodes")
-    val points = (0 until nodeArray.length()).map { index ->
-        val node = nodeArray.getJSONArray(index)
-        LatLong(node.getInt(0) / 1_000_000.0, node.getInt(1) / 1_000_000.0)
-    }
-    val adjacency = Array(points.size) { mutableListOf<WalkingEdge>() }
-    val ways = json.getJSONArray("ways")
-    for (i in 0 until ways.length()) {
-        val refs = ways.getJSONObject(i).getJSONArray("n")
-        for (j in 0 until refs.length() - 1) {
-            val from = refs.getInt(j)
-            val to = refs.getInt(j + 1)
-            if (from in points.indices && to in points.indices && from != to) {
-                val distance = geoDistance(points[from], points[to])
-                val direction = ways.getJSONObject(i).optString("footOneWay")
-                if (direction == "-1") {
-                    adjacency[to].add(WalkingEdge(from, distance))
-                } else {
-                    adjacency[from].add(WalkingEdge(to, distance))
-                    if (direction !in setOf("yes", "1", "true")) adjacency[to].add(WalkingEdge(from, distance))
-                }
-            }
+    DataInputStream(GZIPInputStream(FileInputStream(file))).use { input ->
+        val magic = ByteArray(4)
+        input.readFully(magic)
+        check(String(magic, Charsets.US_ASCII) == "VWG1") { "Unsupported walking graph format" }
+        val nodeCount = input.readInt()
+        val edgeCount = input.readInt()
+        require(nodeCount in 1..2_000_000 && edgeCount in 1..8_000_000) { "Invalid walking graph size" }
+
+        val latitudes = IntArray(nodeCount)
+        val longitudes = IntArray(nodeCount)
+        for (i in 0 until nodeCount) {
+            latitudes[i] = input.readInt()
+            longitudes[i] = input.readInt()
         }
+
+        val edgeFrom = IntArray(edgeCount)
+        val edgeTargets = IntArray(edgeCount)
+        val edgeDistances = FloatArray(edgeCount)
+        val degree = IntArray(nodeCount)
+        for (i in 0 until edgeCount) {
+            val from = input.readInt()
+            val to = input.readInt()
+            val distance = input.readFloat()
+            require(from in 0 until nodeCount && to in 0 until nodeCount && distance >= 0f) { "Invalid walking edge" }
+            edgeFrom[i] = from
+            edgeTargets[i] = to
+            edgeDistances[i] = distance
+            degree[from]++
+        }
+
+        val offsets = IntArray(nodeCount + 1)
+        for (i in 0 until nodeCount) offsets[i + 1] = offsets[i] + degree[i]
+        val cursor = offsets.copyOf()
+        val sortedTargets = IntArray(edgeCount)
+        val sortedDistances = FloatArray(edgeCount)
+        for (i in 0 until edgeCount) {
+            val position = cursor[edgeFrom[i]]++
+            sortedTargets[position] = edgeTargets[i]
+            sortedDistances[position] = edgeDistances[i]
+        }
+        return WalkingGraph(latitudes, longitudes, offsets, sortedTargets, sortedDistances)
     }
-    return WalkingGraph(points, adjacency)
 }
 
-private fun nearestGraphNode(points: List<LatLong>, target: LatLong): Pair<Int, Double> {
+private fun graphDistance(graph: WalkingGraph, a: Int, b: Int): Double =
+    geoDistance(
+        graph.latitudes[a] / 1_000_000.0,
+        graph.longitudes[a] / 1_000_000.0,
+        graph.latitudes[b] / 1_000_000.0,
+        graph.longitudes[b] / 1_000_000.0
+    )
+
+private fun nearestGraphNode(graph: WalkingGraph, target: LatLong): Pair<Int, Double> {
     var bestIndex = -1
     var bestDistance = Double.POSITIVE_INFINITY
-    points.forEachIndexed { index, point ->
-        val distance = geoDistance(point, target)
+    for (index in graph.latitudes.indices) {
+        val distance = geoDistance(
+            graph.latitudes[index] / 1_000_000.0,
+            graph.longitudes[index] / 1_000_000.0,
+            target.latitude,
+            target.longitude
+        )
         if (distance < bestDistance) {
             bestDistance = distance
             bestIndex = index
@@ -243,28 +278,31 @@ private fun nearestGraphNode(points: List<LatLong>, target: LatLong): Pair<Int, 
 
 private fun findOfflineWalkingRoute(file: File, start: LatLong, end: LatLong): WalkingRoute? {
     val graph = loadWalkingGraph(file)
-    if (graph.points.isEmpty()) return null
-    val (startNode, startOffset) = nearestGraphNode(graph.points, start)
-    val (endNode, endOffset) = nearestGraphNode(graph.points, end)
+    if (graph.latitudes.isEmpty()) return null
+    val (startNode, startOffset) = nearestGraphNode(graph, start)
+    val (endNode, endOffset) = nearestGraphNode(graph, end)
     if (startNode < 0 || endNode < 0 || startOffset > 800.0 || endOffset > 800.0) return null
-    val scores = DoubleArray(graph.points.size) { Double.POSITIVE_INFINITY }
-    val parents = IntArray(graph.points.size) { -1 }
-    val closed = BooleanArray(graph.points.size)
+
+    val scores = DoubleArray(graph.latitudes.size) { Double.POSITIVE_INFINITY }
+    val parents = IntArray(graph.latitudes.size) { -1 }
+    val closed = BooleanArray(graph.latitudes.size)
     val queue = PriorityQueue<RouteQueueNode>(compareBy { it.score })
     scores[startNode] = 0.0
-    queue.add(RouteQueueNode(startNode, geoDistance(graph.points[startNode], graph.points[endNode])))
+    queue.add(RouteQueueNode(startNode, graphDistance(graph, startNode, endNode)))
+
     while (queue.isNotEmpty()) {
         val current = queue.poll().node
         if (closed[current]) continue
         if (current == endNode) break
         closed[current] = true
-        graph.adjacency[current].forEach { edge ->
-            if (!closed[edge.to]) {
-                val candidate = scores[current] + edge.distance
-                if (candidate < scores[edge.to]) {
-                    scores[edge.to] = candidate
-                    parents[edge.to] = current
-                    queue.add(RouteQueueNode(edge.to, candidate + geoDistance(graph.points[edge.to], graph.points[endNode])))
+        for (edgeIndex in graph.offsets[current] until graph.offsets[current + 1]) {
+            val next = graph.edgeTargets[edgeIndex]
+            if (!closed[next]) {
+                val candidate = scores[current] + graph.edgeDistances[edgeIndex].toDouble()
+                if (candidate < scores[next]) {
+                    scores[next] = candidate
+                    parents[next] = current
+                    queue.add(RouteQueueNode(next, candidate + graphDistance(graph, next, endNode)))
                 }
             }
         }
@@ -273,11 +311,11 @@ private fun findOfflineWalkingRoute(file: File, start: LatLong, end: LatLong): W
     val path = mutableListOf<LatLong>()
     var cursor = endNode
     while (cursor >= 0) {
-        path.add(graph.points[cursor])
+        path.add(LatLong(graph.latitudes[cursor] / 1_000_000.0, graph.longitudes[cursor] / 1_000_000.0))
         if (cursor == startNode) break
         cursor = parents[cursor]
     }
-    if (path.lastOrNull() != graph.points[startNode]) return null
+    if (path.size == 0 || cursor != startNode) return null
     path.reverse()
     return WalkingRoute(path, scores[endNode] + startOffset + endOffset)
 }
