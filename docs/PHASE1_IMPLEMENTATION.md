@@ -11,7 +11,7 @@ The app now has a real offline map-data pipeline and a local walking-route previ
 - Mapsforge Android vector renderer with a generated Varanasi .map package.
 - Offline OSM place records with search and map marker overlays (up to 250 markers drawn at a time).
 - Local A* walking-route preview over a compact binary pedestrian graph, including directed foot-only one-way segments.
-- India-wide transport guide with offline planning/safety guidance and operator links for rail, buses, domestic aviation, metro/RRTS and local transport.
+- India-wide transport guide with offline planning/safety guidance, operator links for rail, buses, domestic aviation, metro/RRTS and local transport, plus local-only saved travel notes.
 
 ## Map and routing data pipeline
 - Controlled GitHub Actions workflow downloads the Movisda N25E082 one-degree OSM PBF tile; Geofabrik Northern Zone is configured as a fallback.
