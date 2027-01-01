@@ -53,6 +53,7 @@ import org.mapsforge.map.layer.overlay.Marker
 import org.mapsforge.map.layer.overlay.Polyline
 import org.mapsforge.core.graphics.Style
 import org.json.JSONObject
+import org.json.JSONArray
 import org.mapsforge.map.reader.MapFile
 import org.mapsforge.map.rendertheme.internal.MapsforgeThemes
 
@@ -984,8 +985,14 @@ private fun IndiaTransportScreen() {
     val prefs = remember { context.getSharedPreferences("varanasi_guide_local", Context.MODE_PRIVATE) }
     val savedTravelNotes = remember {
         mutableStateListOf<String>().apply {
-            addAll(prefs.getStringSet("india_transport_notes", emptySet()) ?: emptySet())
+            val array = runCatching { JSONArray(prefs.getString("india_transport_notes_json", "[]")) }.getOrNull()
+            if (array != null) for (i in 0 until array.length()) add(array.optString(i))
         }
+    }
+    fun persistTravelNotes() {
+        val array = JSONArray()
+        savedTravelNotes.forEach { array.put(it) }
+        prefs.edit().putString("india_transport_notes_json", array.toString()).apply()
     }
     var travelFrom by remember { mutableStateOf("") }
     var travelTo by remember { mutableStateOf("") }
@@ -1076,7 +1083,7 @@ private fun IndiaTransportScreen() {
                             .put("note", travelNote.trim())
                             .toString()
                         savedTravelNotes.add(0, item)
-                        prefs.edit().putStringSet("india_transport_notes", savedTravelNotes.toSet()).apply()
+                        persistTravelNotes()
                         travelFrom = ""
                         travelTo = ""
                         travelNote = ""
