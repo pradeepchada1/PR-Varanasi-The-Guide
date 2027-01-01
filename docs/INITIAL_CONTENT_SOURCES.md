@@ -47,3 +47,18 @@ Religious beliefs and local traditions in the directory are phrased as beliefs o
 - App review state: initial sourced entry; not a complete field-verified record.
 - Checked date displayed in the app: 2026-12-28.
 - Coverage gaps: smaller neighbourhood shrines, additional ghats, Jain/Buddhist/other traditions, accessibility, amenities, transport and emergency services still need research and cross-checking.
+
+
+## Map data and licensing
+- Mapsforge map renderer: Mapsforge 0.25.0 Android libraries, GNU LGPL v3; the Mapsforge project documents a linking exception for Android combined works. Project: https://github.com/mapsforge/mapsforge
+- Offline map source: Geofabrik public Northern Zone OSM PBF extract: https://download.geofabrik.de/asia/india/northern-zone.html
+- OSM data licence and attribution: https://www.openstreetmap.org/copyright (ODbL 1.0).
+- Varanasi map coverage envelope reference: Varanasi boundary sample derived from Who's On First / Mesoshapes, CC BY; bounding box west 82.6710, south 25.1668, east 83.1948, north 25.5800. This is a broad map coverage envelope, not a legal municipal boundary.
+
+## India transport source register
+- Metro/RRTS operational city list: Ministry of Housing and Urban Affairs / Press Information Bureau statement dated 2026-12-28: https://www.pib.gov.in/PressReleasePage.aspx?PRID=2355883
+- State Road Transport Undertakings directory: Central Institute of Road Transport: https://www.cirtindia.com/about-us.php?tab=quality
+- Licensed public-use aerodromes: Directorate General of Civil Aviation: https://www.dgca.gov.in/
+- Airports directory: Airports Authority of India Business Development: https://www.aaibusinessdevelopment.com/list-of-airports/
+- Rail information and booking: Indian Railways https://indianrailways.gov.in/, NTES https://enquiry.indianrail.gov.in/, IRCTC https://www.irctc.co.in/
+- Operator links in the app are external references, not an endorsement or a live integration. Confirm current routes, fares, schedules and operational status with the operator.
