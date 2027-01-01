@@ -1,0 +1,106 @@
+name: Build Varanasi offline map data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-city-map:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install OSM extract tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y osmium-tool unzip
+
+      - name: Download public Northern India OSM extract
+        run: |
+          curl --fail --location --retry 4 --retry-delay 5 \
+            https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
+            --output northern-zone.osm.pbf
+          test -s northern-zone.osm.pbf
+
+      - name: Clip the Varanasi urban coverage envelope
+        run: |
+          # WGS84 bbox: west,south,east,north.
+          # Envelope is based on the published Varanasi boundary sample (CC BY),
+          # and is a coverage envelope, not a legal municipal boundary.
+          osmium extract \
+            --bbox=82.6710,25.1668,83.1948,25.5800 \
+            --strategy=complete_ways \
+            --output=varanasi.osm.pbf \
+            northern-zone.osm.pbf
+          test -s varanasi.osm.pbf
+
+      - name: Install Osmosis and Mapsforge writer
+        run: |
+          curl --fail --location --retry 4 \
+            https://github.com/openstreetmap/osmosis/releases/download/0.49.2/osmosis-0.49.2.zip \
+            --output osmosis.zip
+          mkdir osmosis-dist
+          unzip -q osmosis.zip -d osmosis-dist
+          OSMOSIS_BIN="$(find "$PWD/osmosis-dist" -type f -path '*/bin/osmosis' | head -n 1)"
+          test -n "$OSMOSIS_BIN"
+          chmod +x "$OSMOSIS_BIN"
+          echo "OSMOSIS_BIN=$OSMOSIS_BIN" >> "$GITHUB_ENV"
+
+          mkdir -p "$HOME/.openstreetmap/osmosis/plugins"
+          curl --fail --location --retry 4 \
+            https://github.com/mapsforge/mapsforge/releases/download/0.31.0/mapsforge-map-writer-0.31.0-jar-with-dependencies.jar \
+            --output "$HOME/.openstreetmap/osmosis/plugins/mapsforge-map-writer.jar"
+          test -s "$HOME/.openstreetmap/osmosis/plugins/mapsforge-map-writer.jar"
+
+      - name: Generate compact Mapsforge city map
+        run: |
+          export JAVACMD_OPTIONS="-Xmx5G"
+          "$OSMOSIS_BIN" \
+            --rb file=varanasi.osm.pbf \
+            --mw file=varanasi-city.map \
+            bbox=25.1668,82.6710,25.5800,83.1948 \
+            map-start-position=25.3734,82.9329 \
+            map-start-zoom=12 \
+            preferred-languages=hi,en \
+            type=hd threads=2
+          test -s varanasi-city.map
+          ls -lh varanasi-city.map
+
+      - name: Write map data attribution and coverage notes
+        run: |
+          cat > map-metadata.txt <<'EOF'
+          Varanasi offline vector map
+          Map format: Mapsforge .map
+          Map data: © OpenStreetMap contributors, Open Database License (ODbL) 1.0
+          Source extract: Geofabrik public Northern Zone OSM extract
+          Coverage envelope (WGS84): west 82.6710, south 25.1668, east 83.1948, north 25.5800
+          Boundary-envelope reference: Varanasi boundary sample derived from Who's On First / Mesoshapes, CC BY. The envelope is for map coverage only and is not a legal municipal boundary.
+          Map renderer: Mapsforge, LGPL-3.0 with project-stated linking exception.
+          This file contains static OSM data captured when the workflow was run. It does not provide live traffic, live closures or guaranteed current business hours.
+          EOF
+
+      - name: Publish map package as a GitHub release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: varanasi-city-map-v1
+          name: Varanasi Offline Map Data v1
+          body: |
+            Offline vector map package for Varanasi.
+
+            Map data © OpenStreetMap contributors, ODbL 1.0. Coverage is a broad urban envelope and is not a legal municipal boundary. See map-metadata.txt for source and scope.
+          files: |
+            varanasi-city.map
+            map-metadata.txt
+          overwrite_files: true
+          make_latest: false
+          fail_on_unmatched_files: true
