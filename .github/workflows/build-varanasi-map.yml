@@ -30,13 +30,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y osmium-tool unzip
 
-      - name: Download public Northern India OSM extract
+      - name: Download OSM extract covering Varanasi
         run: |
-          curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 1200 \
-            https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
+          # Movisda 1-degree grid tile contains the complete Varanasi coverage envelope.
+          # Fall back to the public Geofabrik Northern Zone extract if the tile mirror is unavailable.
+          curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 900 \
+            https://osm.download.movisda.io/grid/N25E082-latest.osm.pbf \
             --output northern-zone.osm.pbf || \
           curl --fail --location --retry 3 --retry-delay 5 --connect-timeout 30 --max-time 1200 \
-            https://download-ext2.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
+            https://download.geofabrik.de/asia/india/northern-zone-latest.osm.pbf \
             --output northern-zone.osm.pbf
           test -s northern-zone.osm.pbf
 
@@ -98,7 +100,7 @@ jobs:
           Varanasi offline vector map
           Map format: Mapsforge .map
           Map data: © OpenStreetMap contributors, Open Database License (ODbL) 1.0
-          Source extract: Geofabrik public Northern Zone OSM extract
+          Source extract: Movisda N25E082 1-degree public OSM PBF tile, with Geofabrik Northern Zone as fallback
           Coverage envelope (WGS84): west 82.6710, south 25.1668, east 83.1948, north 25.5800
           Boundary-envelope reference: Varanasi boundary sample derived from Who's On First / Mesoshapes, CC BY. The envelope is for map coverage only and is not a legal municipal boundary.
           Map renderer: Mapsforge, LGPL-3.0 with project-stated linking exception.
