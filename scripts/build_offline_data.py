@@ -69,14 +69,15 @@ def main():
             highway = tags.get("highway", "")
             foot = tags.get("foot", "")
             access = tags.get("access", "")
-            if (highway in WALKABLE or (highway in RESTRICTED_HIGHWAYS and (foot in {"yes", "designated", "permissive"} or tags.get("sidewalk") in {"yes", "both", "left", "right"}))) and access not in {"no", "private"} and foot != "no" and tags.get("service") != "driveway":
+            if (highway in WALKABLE or (highway in RESTRICTED_HIGHWAYS and (foot in {"yes", "designated", "permissive"} or tags.get("sidewalk") in {"yes", "both", "left", "right"}))) and access not in {"no", "private"} and foot not in {"no", "private"} and tags.get("foot:access") not in {"no", "private"} and tags.get("service") != "driveway":
                 if len(refs) >= 2:
                     ways.append((refs, {
                         "h": highway,
                         "name": name or "",
                         "surface": tags.get("surface", ""),
                         "lit": tags.get("lit", ""),
-                        "steps": highway == "steps"
+                        "steps": highway == "steps",
+                        "footOneWay": tags.get("oneway:foot", tags.get("foot:oneway", ""))
                     }))
         if elem.tag in ("node", "way", "relation"):
             elem.clear()
