@@ -184,6 +184,21 @@ private val categories = listOf("All", "Temples", "Ghats")
 private val languages = listOf("English", "हिन्दी", "తెలుగు")
 private data class OfflinePlace(val name: String, val latitude: Double, val longitude: Double, val category: String)
 
+private fun readOfflinePlaces(file: File): List<OfflinePlace> = runCatching {
+    if (!file.exists()) emptyList() else {
+        val array = JSONObject(file.readText()).getJSONArray("places")
+        (0 until array.length()).mapNotNull { i ->
+            val item = array.getJSONObject(i)
+            OfflinePlace(
+                item.optString("name"),
+                item.optDouble("lat", Double.NaN),
+                item.optDouble("lon", Double.NaN),
+                item.optString("category")
+            ).takeIf { it.name.isNotBlank() && it.latitude.isFinite() && it.longitude.isFinite() }
+        }
+    }
+}.getOrDefault(emptyList())
+
 private data class WalkingGraph(
     val latitudes: IntArray,
     val longitudes: IntArray,
@@ -657,7 +672,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
     val mapFile = remember { File(mapDirectory, "varanasi-city.map") }
     val placesFile = remember { File(mapDirectory, "varanasi-places.json") }
     var hasMap by remember { mutableStateOf(mapFile.exists() && mapFile.length() > 0L) }
-    var places by remember { mutableStateOf(emptyList<OfflinePlace>()) }
+    var places by remember { mutableStateOf(readOfflinePlaces(placesFile)) }
     val graphFile = remember { File(mapDirectory, "varanasi-walking-graph.bin.gz") }
     var placeQuery by remember { mutableStateOf("") }
     var routeFromQuery by remember { mutableStateOf("") }
@@ -669,20 +684,7 @@ private fun MapScreen(modifier: Modifier, onOpen: (String) -> Unit) {
 
     fun refreshOfflineFiles() {
         hasMap = mapFile.exists() && mapFile.length() > 0L
-        places = runCatching {
-            if (!placesFile.exists()) emptyList() else {
-                val array = JSONObject(placesFile.readText()).getJSONArray("places")
-                (0 until array.length()).mapNotNull { i ->
-                    val item = array.getJSONObject(i)
-                    OfflinePlace(
-                        item.optString("name"),
-                        item.optDouble("lat", Double.NaN),
-                        item.optDouble("lon", Double.NaN),
-                        item.optString("category")
-                    ).takeIf { it.name.isNotBlank() && it.latitude.isFinite() && it.longitude.isFinite() }
-                }
-            }
-        }.getOrDefault(emptyList())
+        places = readOfflinePlaces(placesFile)
     }
 
     fun startOfflinePackageDownload() {
