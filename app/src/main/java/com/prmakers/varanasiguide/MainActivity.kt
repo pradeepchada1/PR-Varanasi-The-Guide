@@ -946,7 +946,12 @@ private fun IndiaTransportScreen() {
             "RSRTC" to "https://rsrtconline.rajasthan.gov.in/",
             "MSRTC" to "https://msrtc.maharashtra.gov.in/",
             "OSRTC" to "https://osrtc.in/",
-            "HRTC" to "https://online.hrtchp.com/"
+            "HRTC" to "https://online.hrtchp.com/",
+            "Kerala KSRTC" to "https://www.keralartc.com/",
+            "Tamil Nadu TNSTC" to "https://www.tnstc.in/",
+            "Uttarakhand Transport Corporation" to "https://utconline.uk.gov.in/",
+            "Haryana Roadways" to "https://hartrans.gov.in/",
+            "Delhi Transport Corporation" to "https://dtc.delhi.gov.in/"
         )),
         Triple("Domestic flights and airports", "Offline guide: airport check-in steps, baggage preparation, identity documents, transfer planning and passenger assistance. Live flight status, fares, terminal changes and schedules require current airline or airport information.", listOf(
             "DGCA licensed public-use aerodromes" to "https://www.dgca.gov.in/",
@@ -954,7 +959,9 @@ private fun IndiaTransportScreen() {
             "AAI airport directory" to "https://www.aaibusinessdevelopment.com/list-of-airports/",
             "Air India" to "https://www.airindia.com/",
             "IndiGo" to "https://www.goindigo.in/",
-            "Air India Express" to "https://www.airindiaexpress.com/"
+            "Air India Express" to "https://www.airindiaexpress.com/",
+            "Akasa Air" to "https://www.akasaair.com/",
+            "SpiceJet" to "https://www.spicejet.com/"
         )),
         Triple("Metro, RRTS and urban rail", "The cities below are listed in the Ministry of Housing and Urban Affairs' operational network statement dated 28 December 2026. Individual corridors, extensions, operating hours and fares can change; check the relevant operator before travel.", listOf(
             "Delhi / NCR (Delhi, Noida, Ghaziabad, Faridabad, Ballabhgarh, Bahadurgarh, Greater Noida, Gurugram)" to "https://www.delhimetrorail.com/",
